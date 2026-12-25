@@ -20,6 +20,7 @@ class Renderer {
     this.drawMine(ctx, level, time);
     if (level.id === "abandoned-mine") this.drawAbandonedMine(ctx, level, time);
     if (level.id === "pressure-facility") this.drawPressureFacility(ctx, level, time);
+    if (level.id === "magnetic-ore") this.drawMagneticCavern(ctx, level, time);
     for (const platform of level.platforms) this.drawPlatform(ctx, platform, level);
     for (const hazard of level.hazards) this.drawHazard(ctx, hazard, time);
     for (const item of level.collectibles) if (!item.collected) this.drawCollectible(ctx, item, time, level.accent);
@@ -108,6 +109,77 @@ class Renderer {
       ctx.fill();
     }
 
+    ctx.restore();
+  }
+
+  drawMagneticCavern(ctx, level, time) {
+    ctx.save();
+    ctx.fillStyle = "#090d18";
+    ctx.beginPath();
+    ctx.moveTo(0, 130);
+    ctx.lineTo(110, 180);
+    ctx.lineTo(180, 135);
+    ctx.lineTo(300, 190);
+    ctx.lineTo(430, 150);
+    ctx.lineTo(560, 180);
+    ctx.lineTo(720, 135);
+    ctx.lineTo(880, 180);
+    ctx.lineTo(1030, 145);
+    ctx.lineTo(1280, 180);
+    ctx.lineTo(1280, 0);
+    ctx.lineTo(0, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cobalt crystal formations
+    for (const [x, y, s] of [[90, 350, 1], [330, 250, 1.2], [580, 340, .9], [860, 260, 1.1], [1160, 330, 1.3]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = "#263da0";
+      ctx.strokeStyle = "#7d8cff";
+      ctx.shadowColor = "#6f7cff";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(0, -45); ctx.lineTo(28, -5); ctx.lineTo(18, 42);
+      ctx.lineTo(-16, 42); ctx.lineTo(-28, -5); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Magnetic control machine
+    ctx.fillStyle = "#263044";
+    ctx.strokeStyle = "#8b5cf6";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(430, 360, 120, 78, 12);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#8b5cf6";
+    ctx.globalAlpha = 0.35 + Math.sin(time * 3) * 0.12;
+    ctx.beginPath();
+    ctx.arc(490, 399, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Autoclave in the cavern
+    this.drawAutoclave(ctx, 1080, 300, "#8b5cf6", time, "MAGNETIC AUTOCLAVE");
+
+    // Predictable horizontal magnetic ore obstacles
+    for (const obstacle of level.movingObstacles) {
+      obstacle.x = obstacle.baseX + Math.sin(time * obstacle.speed) * obstacle.range;
+      ctx.save();
+      ctx.translate(obstacle.x, obstacle.y);
+      ctx.fillStyle = "#2e2a57";
+      ctx.strokeStyle = "#a78bfa";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "#8b5cf6";
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.moveTo(-20, -8); ctx.lineTo(-8, -22); ctx.lineTo(15, -14);
+      ctx.lineTo(22, 8); ctx.lineTo(6, 21); ctx.lineTo(-18, 14); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
   }
 

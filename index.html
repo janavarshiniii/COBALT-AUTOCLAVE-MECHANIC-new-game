@@ -162,6 +162,21 @@
       </div>
     </section>
 
+    <section id="screen-repair-puzzle" class="overlay-screen hidden">
+      <div class="modal-card repair-card">
+        <button id="btn-repair-close" class="modal-close">×</button>
+        <p class="eyebrow">MAGNETIC POWER DIAGNOSTICS</p>
+        <h2 class="modal-title">RESTORE THREE CONNECTIONS</h2>
+        <p class="modal-desc">Match each broken connector to its matching power terminal.</p>
+        <div class="repair-board">
+          <button class="repair-node" data-repair="cyan"><span>C1</span><b>CYAN</b></button>
+          <button class="repair-node" data-repair="violet"><span>C2</span><b>VIOLET</b></button>
+          <button class="repair-node" data-repair="emerald"><span>C3</span><b>GREEN</b></button>
+        </div>
+        <div id="repair-feedback" class="pipe-feedback">Press the three connections in order: C1 → C2 → C3.</div>
+      </div>
+    </section>
+
     <section id="screen-complete" class="overlay-screen hidden">
       <div class="modal-card complete-card">
         <div class="completion-badge">✓</div>

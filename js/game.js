@@ -20,6 +20,7 @@ class Game {
     this.pressure = 46;
     this.pipeRouteStep = 0;
     this.chamberPressures = [48, 48, 48];
+    this.repairStep = 0;
     this.settings = {
       audio: localStorage.getItem("cobalt-audio") !== "false",
       shake: localStorage.getItem("cobalt-shake") !== "false"
@@ -43,6 +44,10 @@ class Game {
     document.getElementById("btn-pipe-close").addEventListener("click", () => this.closePipePuzzle());
     document.querySelectorAll(".pipe-node").forEach((button) => {
       button.addEventListener("click", () => this.routePipe(button.dataset.pipe, button));
+    });
+    document.getElementById("btn-repair-close").addEventListener("click", () => this.closeRepairPuzzle());
+    document.querySelectorAll(".repair-node").forEach((button) => {
+      button.addEventListener("click", () => this.repairConnection(button.dataset.repair, button));
     });
     document.getElementById("btn-pause").addEventListener("click", () => this.pause());
     document.getElementById("btn-resume").addEventListener("click", () => this.resume());
@@ -131,7 +136,7 @@ class Game {
     const cards = [
       ["POWER CONDUIT", "Restore primary mine power and activate the relay.", "EASY", "#29d9f3", "#10283a"],
       ["PRESSURE CONTROL", "Route steam, repair leaks, and activate three chambers.", "MEDIUM", "#f29a3f", "#382819"],
-      ["SEALED CHAMBERS", "Recover cobalt seals and unlock the processor.", "MEDIUM", "#36d399", "#12372f"],
+      ["MAGNETIC ORE ZONE", "Stabilize cobalt magnets and restore the autoclave.", "CHALLENGING", "#8b5cf6", "#24213a"],
       ["FLOODED DRIFT", "Bring both pumps online and lower the flood gate.", "HARD", "#38bdf8", "#102e44"],
       ["THE DEEP CORE", "Install coolant rods and stabilize the central reactor.", "HARD", "#ef6262", "#3a1c25"]
     ];
@@ -223,6 +228,44 @@ class Game {
     }
   }
 
+  repairConnection(name, button) {
+    if (this.level.id !== "magnetic-ore") return;
+    const sequence = ["cyan", "violet", "emerald"];
+    const feedback = document.getElementById("repair-feedback");
+    if (name === sequence[this.repairStep]) {
+      button.classList.add("repaired");
+      this.repairStep += 1;
+      if (this.repairStep === sequence.length) {
+        feedback.textContent = "ALL THREE CONNECTIONS RESTORED.";
+        feedback.className = "pipe-feedback success";
+        const objective = this.level.objectives.find((entry) => entry.id === "repair-puzzle");
+        if (objective) objective.count = objective.target;
+        const consoleItem = this.level.interactables.find((entry) => entry.id === "repair-puzzle");
+        if (consoleItem) consoleItem.active = true;
+        this.audio.success();
+        window.setTimeout(() => this.closeRepairPuzzle(), 700);
+      } else {
+        feedback.textContent = `Connection ${this.repairStep + 1} ready: C${this.repairStep + 1}.`;
+      }
+    } else {
+      feedback.textContent = "Incorrect connection. Reset and start C1 → C2 → C3.";
+      feedback.className = "pipe-feedback warning";
+      this.repairStep = 0;
+      document.querySelectorAll(".repair-node").forEach((node) => node.classList.remove("repaired"));
+      this.audio.damage();
+    }
+  }
+
+  closeRepairPuzzle() {
+    document.getElementById("screen-repair-puzzle").classList.add("hidden");
+    if (!this.running) {
+      this.running = true;
+      this.lastTime = performance.now();
+      const runId = this.runId;
+      requestAnimationFrame((time) => this.loop(time, runId));
+    }
+  }
+
   cloneLevel(level) {
     return JSON.parse(JSON.stringify(level));
   }
@@ -252,9 +295,13 @@ class Game {
     this.pressure = 46;
     this.pipeRouteStep = 0;
     this.chamberPressures = [48, 48, 48];
+    this.repairStep = 0;
     document.querySelectorAll(".pipe-node").forEach((node) => node.classList.remove("routed"));
+    document.querySelectorAll(".repair-node").forEach((node) => node.classList.remove("repaired"));
     document.getElementById("pipe-feedback").textContent = "Route node 1 first.";
     document.getElementById("pipe-feedback").className = "pipe-feedback";
+    document.getElementById("repair-feedback").textContent = "Press the three connections in order: C1 → C2 → C3.";
+    document.getElementById("repair-feedback").className = "pipe-feedback";
     document.getElementById("home-screen").classList.add("hidden");
     document.getElementById("level-select-screen").classList.add("hidden");
     document.getElementById("screen-start").classList.add("hidden");
@@ -280,9 +327,11 @@ class Game {
     this.player.update(dt, this.keys, this.level.platforms);
     this.checkCollectibles();
     this.checkHazards();
+    this.checkMagneticObstacles();
     this.checkInteractable();
     this.updateLevelPressure(dt);
     this.updatePressureFacility(dt);
+    this.updateMagneticPressure(dt);
     this.checkCompletion();
     this.renderer.render(this.level, this.player, this.levelTime, this.carryingCell);
     this.updateHUD();
@@ -296,7 +345,10 @@ class Game {
       const dy = this.player.y + this.player.h / 2 - item.y;
       if (Math.sqrt(dx * dx + dy * dy) < 38) {
         item.collected = true;
-        if (this.level.id === "abandoned-mine" && item.id === "power-cell") {
+        if (this.level.id === "magnetic-ore") {
+          const objective = this.level.objectives.find((entry) => entry.id === "components");
+          if (objective) objective.count = Math.min(objective.target, objective.count + 1);
+        } else if (this.level.id === "abandoned-mine" && item.id === "power-cell") {
           this.carryingCell = true;
           const objective = this.level.objectives.find((entry) => entry.id === "power-cell");
           if (objective) objective.count = objective.target;
@@ -319,6 +371,24 @@ class Game {
         this.audio.damage();
         this.player.vy = -360;
         this.player.vx = this.player.x < hazard.x ? -220 : 220;
+        if (this.integrity <= 0) this.gameOver();
+        break;
+      }
+    }
+  }
+
+  checkMagneticObstacles() {
+    if (this.level.id !== "magnetic-ore" || this.damageCooldown > 0) return;
+    for (const obstacle of this.level.movingObstacles) {
+      obstacle.x = obstacle.baseX + Math.sin(this.levelTime * obstacle.speed) * obstacle.range;
+      if (this.player.x + this.player.w > obstacle.x - obstacle.w / 2 &&
+          this.player.x < obstacle.x + obstacle.w / 2 &&
+          this.player.y + this.player.h > obstacle.y - obstacle.h / 2 &&
+          this.player.y < obstacle.y + obstacle.h / 2) {
+        this.integrity -= 12;
+        this.damageCooldown = 1.25;
+        this.player.vy = -300;
+        this.audio.damage();
         if (this.integrity <= 0) this.gameOver();
         break;
       }
@@ -355,6 +425,14 @@ class Game {
     }
   }
 
+  updateMagneticPressure(dt) {
+    if (this.level.id !== "magnetic-ore") return;
+    if (this.objectiveDone("magnet") && !this.objectiveDone("autoclave")) this.pressure += dt * 4;
+    else if (this.objectiveDone("autoclave") && !this.objectiveDone("tray-b")) this.pressure -= dt * 2;
+    else if (this.objectiveDone("tray-b")) this.pressure = 58;
+    this.pressure = Math.max(20, Math.min(96, this.pressure));
+  }
+
   checkInteractable() {
     this.nearInteractable = null;
     if (this.completed) return;
@@ -380,6 +458,22 @@ class Game {
 
   interact(item) {
     if (item.requires && !this.objectiveDone(item.requires)) return;
+
+    if (this.level.id === "magnetic-ore") {
+      if (item.id === "repair-puzzle") {
+        document.getElementById("screen-repair-puzzle").classList.remove("hidden");
+        this.running = false;
+        return;
+      }
+      if (item.id.startsWith("tray-")) {
+        if (this.pressure < 42 || this.pressure > 68) {
+          this.integrity -= 8;
+          this.audio.damage();
+          return;
+        }
+        this.pressure = 58;
+      }
+    }
 
     if (this.level.id === "pressure-facility") {
       if (item.id === "pipe-route") {
@@ -492,6 +586,7 @@ class Game {
     if (this.level.id === "pressure-facility") {
       pressure = Math.round(this.chamberPressures.reduce((sum, value) => sum + value, 0) / 3);
     }
+    if (this.level.id === "magnetic-ore") pressure = this.pressure;
     document.getElementById("pressure-value").textContent = `${Math.round(pressure)}%`;
     document.getElementById("pressure-fill").style.width = `${pressure}%`;
     const chamberGroup = document.getElementById("chamber-pressures");

@@ -86,29 +86,49 @@ const LEVELS = [
     ]
   },
   {
-    name: "SEALED CHAMBERS",
+    id: "magnetic-ore",
+    name: "THE MAGNETIC ORE ZONE",
     sector: "SECTOR 03",
-    subtitle: "Restore the cobalt processing line",
-    accent: "#10b981",
-    sky: "#102126",
-    ground: "#2d4141",
+    subtitle: "Stabilize magnetic disturbances and restore the autoclave",
+    accent: "#8b5cf6",
+    sky: "#10182b",
+    ground: "#394255",
     spawn: { x: 70, y: 620 },
     objectives: [
-      { id: "collect-3", label: "Recover 3 cobalt seals", target: 3, count: 0 },
-      { id: "chamber", label: "Unlock processing chamber", target: 1, count: 0 }
+      { id: "components", label: "Collect 3 stabilizer components", target: 3, count: 0 },
+      { id: "magnet", label: "Activate the magnetic control machine", target: 1, count: 0 },
+      { id: "repair-puzzle", label: "Repair 3 power connections", target: 1, count: 0 },
+      { id: "autoclave", label: "Activate the autoclave", target: 1, count: 0 },
+      { id: "tray-a", label: "Sterilize Tray 1", target: 1, count: 0 },
+      { id: "tray-b", label: "Sterilize Tray 2", target: 1, count: 0 },
+      { id: "exit", label: "Reach the next facility", target: 1, count: 0 }
     ],
     platforms: [
-      [0, 660, 1280, 60], [120, 560, 160, 24], [350, 470, 180, 24],
-      [610, 380, 170, 24], [830, 510, 190, 24], [1080, 430, 200, 24]
+      [0, 660, 1280, 60],
+      [150, 560, 180, 24],
+      [410, 470, 190, 24],
+      [680, 560, 180, 24],
+      [930, 470, 170, 24],
+      [1120, 560, 160, 24]
     ],
     collectibles: [
-      { x: 170, y: 515, collected: false }, { x: 675, y: 335, collected: false },
-      { x: 1135, y: 385, collected: false }
+      { id: "component-a", x: 210, y: 515, collected: false },
+      { id: "component-b", x: 720, y: 515, collected: false },
+      { id: "component-c", x: 1000, y: 425, collected: false }
     ],
     interactables: [
-      { id: "chamber", x: 1190, y: 398, w: 62, h: 32, label: "Unlock chamber", active: false, requires: "collect-3" }
+      { id: "magnet", x: 470, y: 438, w: 76, h: 32, label: "Activate stabilizer", active: false, requires: "components" },
+      { id: "repair-puzzle", x: 760, y: 528, w: 82, h: 32, label: "Open repair puzzle", active: false, requires: "magnet" },
+      { id: "autoclave", x: 1140, y: 528, w: 72, h: 32, label: "Activate autoclave", active: false, requires: "repair-puzzle" },
+      { id: "tray-a", x: 950, y: 438, w: 68, h: 32, label: "Sterilize Tray 1", active: false, requires: "autoclave" },
+      { id: "tray-b", x: 1080, y: 438, w: 68, h: 32, label: "Sterilize Tray 2", active: false, requires: "tray-a" },
+      { id: "exit", x: 1190, y: 528, w: 58, h: 32, label: "Enter next facility", active: false, requires: "tray-b" }
     ],
-    hazards: [{ x: 530, y: 640, w: 180, h: 20, kind: "lava" }, { x: 820, y: 640, w: 150, h: 20, kind: "lava" }]
+    movingObstacles: [
+      { x: 520, y: 620, baseX: 520, range: 110, speed: 0.9, w: 42, h: 42 },
+      { x: 820, y: 620, baseX: 820, range: 95, speed: 1.1, w: 42, h: 42 }
+    ],
+    hazards: [{ x: 620, y: 640, w: 75, h: 20, kind: "lava" }]
   },
   {
     name: "FLOODED DRIFT",
