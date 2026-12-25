@@ -9,7 +9,7 @@ class Renderer {
     ctx.roundRect(x, y, w, h, r);
   }
 
-  render(level, player, time) {
+  render(level, player, time, carryingCell = false) {
     const ctx = this.ctx;
     const gradient = ctx.createLinearGradient(0, 0, 0, 720);
     gradient.addColorStop(0, level.sky);
@@ -18,11 +18,127 @@ class Renderer {
     ctx.fillRect(0, 0, 1280, 720);
 
     this.drawMine(ctx, level, time);
+    if (level.id === "abandoned-mine") this.drawAbandonedMine(ctx, level, time);
     for (const platform of level.platforms) this.drawPlatform(ctx, platform, level);
     for (const hazard of level.hazards) this.drawHazard(ctx, hazard, time);
     for (const item of level.collectibles) if (!item.collected) this.drawCollectible(ctx, item, time, level.accent);
     for (const item of level.interactables) this.drawInteractable(ctx, item, time, level.accent);
-    this.drawPlayer(ctx, player, time);
+    this.drawPlayer(ctx, player, time, carryingCell);
+  }
+
+  drawAbandonedMine(ctx, level, time) {
+    ctx.save();
+
+    // Rock face framing the abandoned facility
+    ctx.fillStyle = "#07101b";
+    ctx.beginPath();
+    ctx.moveTo(0, 150);
+    ctx.lineTo(85, 150);
+    ctx.lineTo(140, 210);
+    ctx.lineTo(140, 660);
+    ctx.lineTo(0, 660);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(1280, 150);
+    ctx.lineTo(1195, 150);
+    ctx.lineTo(1140, 210);
+    ctx.lineTo(1140, 660);
+    ctx.lineTo(1280, 660);
+    ctx.closePath();
+    ctx.fill();
+
+    // Conveyor and mining tunnel equipment
+    ctx.fillStyle = "#1a2a39";
+    ctx.fillRect(0, 590, 1280, 16);
+    ctx.fillStyle = "#52687a";
+    for (let x = 20; x < 1280; x += 64) {
+      ctx.beginPath();
+      ctx.arc(x, 598, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#26394a";
+    ctx.fillRect(0, 606, 1280, 54);
+    ctx.fillStyle = "rgba(0,229,255,.12)";
+    ctx.fillRect(0, 604, 1280, 3);
+
+    // Twin autoclave chambers
+    this.drawAutoclave(ctx, 755, 322, "#f29a3f", time, "AUTOCLAVE 02");
+    this.drawAutoclave(ctx, 935, 322, "#29d9f3", time, "AUTOCLAVE 01");
+
+    // Industrial pipe network
+    ctx.strokeStyle = "#5a6d7d";
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(170, 300);
+    ctx.lineTo(170, 390);
+    ctx.lineTo(430, 390);
+    ctx.lineTo(430, 250);
+    ctx.lineTo(1080, 250);
+    ctx.lineTo(1080, 410);
+    ctx.stroke();
+    ctx.strokeStyle = "#1e3141";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(170, 300);
+    ctx.lineTo(170, 390);
+    ctx.lineTo(430, 390);
+    ctx.lineTo(430, 250);
+    ctx.lineTo(1080, 250);
+    ctx.lineTo(1080, 410);
+    ctx.stroke();
+
+    // Hanging work lights
+    for (const x of [310, 700, 1120]) {
+      ctx.strokeStyle = "#1a2a38";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x, 145);
+      ctx.lineTo(x, 205);
+      ctx.stroke();
+      const glow = ctx.createRadialGradient(x, 210, 2, x, 210, 65);
+      glow.addColorStop(0, "rgba(255,205,120,.55)");
+      glow.addColorStop(1, "rgba(255,205,120,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - 65, 145, 130, 130);
+      ctx.fillStyle = "#d7a85d";
+      ctx.beginPath();
+      ctx.ellipse(x, 210, 18, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  drawAutoclave(ctx, x, y, accent, time, label) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "#263846";
+    ctx.strokeStyle = "#6e8292";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(-62, 0, 124, 210, 38);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#152432";
+    ctx.beginPath();
+    ctx.roundRect(-48, 32, 96, 142, 26);
+    ctx.fill();
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = 0.28 + Math.sin(time * 2) * 0.08;
+    ctx.fillRect(-40, 40, 80, 126);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#09111d";
+    ctx.fillRect(-30, 64, 60, 12);
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(0, 18, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#cad6df";
+    ctx.font = "bold 10px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(label, 0, 188);
+    ctx.restore();
   }
 
   drawMine(ctx, level, time) {
@@ -124,7 +240,7 @@ class Renderer {
     ctx.restore();
   }
 
-  drawPlayer(ctx, player, time) {
+  drawPlayer(ctx, player, time, carryingCell = false) {
     ctx.save();
     ctx.translate(player.x + player.w / 2, player.y);
     ctx.scale(player.facing, 1);
@@ -147,6 +263,18 @@ class Renderer {
     ctx.fillStyle = "#cbd5e1";
     ctx.fillRect(-13, 44, 9, 10);
     ctx.fillRect(4, 44, 9, 10);
+    if (carryingCell) {
+      ctx.save();
+      ctx.fillStyle = "#29d9f3";
+      ctx.shadowColor = "#29d9f3";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.roundRect(14, 30, 14, 20, 3);
+      ctx.fill();
+      ctx.fillStyle = "#eafcff";
+      ctx.fillRect(18, 34, 6, 8);
+      ctx.restore();
+    }
     ctx.restore();
   }
 }

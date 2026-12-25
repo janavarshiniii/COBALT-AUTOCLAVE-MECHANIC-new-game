@@ -1,28 +1,39 @@
 const LEVELS = [
   {
-    name: "POWER CONDUIT",
+    id: "abandoned-mine",
+    name: "THE ABANDONED MINE",
     sector: "SECTOR 01",
-    subtitle: "Restoring primary mine power",
+    subtitle: "Restore power and activate Autoclave One",
     accent: "#00e5ff",
-    sky: "#091525",
-    ground: "#26384a",
+    sky: "#0a1726",
+    ground: "#334453",
     spawn: { x: 90, y: 620 },
     objectives: [
-      { id: "collect-3", label: "Recover 3 power cells", target: 3, count: 0 },
-      { id: "relay", label: "Activate primary relay", target: 1, count: 0 }
+      { id: "power-cell", label: "Collect the missing power cell", target: 1, count: 0 },
+      { id: "generator", label: "Install cell and activate generator", target: 1, count: 0 },
+      { id: "valve-a", label: "Open Steam Valve A", target: 1, count: 0 },
+      { id: "valve-b", label: "Open Steam Valve B", target: 1, count: 0 },
+      { id: "tray", label: "Sterilize the sealed cobalt tray", target: 1, count: 0 },
+      { id: "exit", label: "Reach the exit door", target: 1, count: 0 }
     ],
     platforms: [
-      [0, 660, 1280, 60], [180, 555, 210, 24], [490, 470, 220, 24],
-      [800, 555, 180, 24], [1060, 430, 220, 24]
+      [0, 660, 1280, 60],
+      [170, 565, 210, 24],
+      [470, 500, 190, 24],
+      [760, 575, 170, 24],
+      [1020, 505, 260, 24]
     ],
     collectibles: [
-      { x: 220, y: 510, collected: false }, { x: 590, y: 425, collected: false },
-      { x: 1125, y: 385, collected: false }
+      { id: "power-cell", x: 535, y: 455, collected: false }
     ],
     interactables: [
-      { id: "relay", x: 1180, y: 398, w: 54, h: 32, label: "Activate relay", active: false, requires: "collect-3" }
+      { id: "generator", x: 210, y: 533, w: 70, h: 32, label: "Install cell & activate", active: false, requires: "power-cell" },
+      { id: "valve-a", x: 470, y: 468, w: 46, h: 36, label: "Open Valve A", active: false, requires: "generator" },
+      { id: "valve-b", x: 820, y: 543, w: 46, h: 36, label: "Open Valve B", active: false, requires: "valve-a" },
+      { id: "tray", x: 1080, y: 473, w: 84, h: 32, label: "Sterilize cobalt tray", active: false, requires: "valve-b" },
+      { id: "exit", x: 1190, y: 473, w: 58, h: 32, label: "Exit the mine", active: false, requires: "tray" }
     ],
-    hazards: [{ x: 720, y: 640, w: 180, h: 20, kind: "steam" }]
+    hazards: [{ x: 690, y: 640, w: 90, h: 20, kind: "steam" }]
   },
   {
     name: "PRESSURE CHAMBER",

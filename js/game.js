@@ -16,6 +16,8 @@ class Game {
     this.paused = false;
     this.unlocked = Number(localStorage.getItem("cobalt-unlocked") || 1);
     this.completedLevels = JSON.parse(localStorage.getItem("cobalt-completed") || "[]");
+    this.carryingCell = false;
+    this.pressure = 46;
     this.settings = {
       audio: localStorage.getItem("cobalt-audio") !== "false",
       shake: localStorage.getItem("cobalt-shake") !== "false"
@@ -202,6 +204,8 @@ class Game {
     this.running = true;
     this.paused = false;
     this.nearInteractable = null;
+    this.carryingCell = false;
+    this.pressure = 46;
     document.getElementById("home-screen").classList.add("hidden");
     document.getElementById("level-select-screen").classList.add("hidden");
     document.getElementById("screen-start").classList.add("hidden");
@@ -228,8 +232,9 @@ class Game {
     this.checkCollectibles();
     this.checkHazards();
     this.checkInteractable();
+    this.updateLevelPressure(dt);
     this.checkCompletion();
-    this.renderer.render(this.level, this.player, this.levelTime);
+    this.renderer.render(this.level, this.player, this.levelTime, this.carryingCell);
     this.updateHUD();
     requestAnimationFrame((nextTime) => this.loop(nextTime, runId));
   }
@@ -241,8 +246,14 @@ class Game {
       const dy = this.player.y + this.player.h / 2 - item.y;
       if (Math.sqrt(dx * dx + dy * dy) < 38) {
         item.collected = true;
-        const objective = this.level.objectives.find((entry) => entry.id === "collect-3");
-        if (objective) objective.count = Math.min(objective.target, objective.count + 1);
+        if (this.level.id === "abandoned-mine" && item.id === "power-cell") {
+          this.carryingCell = true;
+          const objective = this.level.objectives.find((entry) => entry.id === "power-cell");
+          if (objective) objective.count = objective.target;
+        } else {
+          const objective = this.level.objectives.find((entry) => entry.id === "collect-3");
+          if (objective) objective.count = Math.min(objective.target, objective.count + 1);
+        }
         this.audio.interact();
       }
     }
@@ -267,6 +278,18 @@ class Game {
   objectiveDone(id) {
     const objective = this.level.objectives.find((entry) => entry.id === id);
     return objective ? objective.count >= objective.target : false;
+  }
+
+  updateLevelPressure(dt) {
+    if (this.level.id !== "abandoned-mine") return;
+    if (this.objectiveDone("generator") && !this.objectiveDone("valve-a")) {
+      this.pressure += dt * 3;
+    } else if (this.objectiveDone("valve-a") && !this.objectiveDone("valve-b")) {
+      this.pressure += dt * 8;
+    } else if (this.objectiveDone("valve-b")) {
+      this.pressure -= dt * 4;
+    }
+    this.pressure = Math.max(20, Math.min(96, this.pressure));
   }
 
   checkInteractable() {
@@ -294,6 +317,28 @@ class Game {
 
   interact(item) {
     if (item.requires && !this.objectiveDone(item.requires)) return;
+
+    if (this.level.id === "abandoned-mine") {
+      if (item.id === "generator") {
+        if (!this.carryingCell) return;
+        this.carryingCell = false;
+        this.pressure = 50;
+      }
+      if (item.id === "valve-a") this.pressure = Math.max(this.pressure, 58);
+      if (item.id === "valve-b") {
+        if (!this.objectiveDone("valve-a")) return;
+        this.pressure = 62;
+      }
+      if (item.id === "tray") {
+        if (this.pressure < 40 || this.pressure > 70) {
+          this.integrity -= 8;
+          this.audio.damage();
+          return;
+        }
+        this.pressure = 56;
+      }
+    }
+
     item.active = true;
     const objective = this.level.objectives.find((entry) => entry.id === item.id);
     if (objective) objective.count = objective.target;
@@ -362,7 +407,9 @@ class Game {
     document.getElementById("hud-current-objective").textContent =
       current ? (current.target > 1 ? `${current.label} (${current.count}/${current.target})` : current.label) : "Mission complete";
 
-    const pressure = 34 + progress * 0.66;
+    const pressure = this.level.id === "abandoned-mine"
+      ? this.pressure
+      : 34 + progress * 0.66;
     document.getElementById("pressure-value").textContent = `${Math.round(pressure)}%`;
     document.getElementById("pressure-fill").style.width = `${pressure}%`;
 
