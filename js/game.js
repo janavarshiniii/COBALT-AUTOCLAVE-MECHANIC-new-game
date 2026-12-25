@@ -80,10 +80,13 @@ class Game {
     this.screenStart = document.getElementById('screen-start');
     this.screenLevels = document.getElementById('screen-levels');
     this.screenHowto = document.getElementById('screen-howto');
+    this.screenSettings = document.getElementById('screen-settings');
     this.screenPause = document.getElementById('screen-pause');
     this.screenComplete = document.getElementById('screen-complete');
     this.screenGameover = document.getElementById('screen-gameover');
     this.screenVictory = document.getElementById('screen-victory');
+    this.homeCanvas = document.getElementById('homeBgCanvas');
+    this.homeCtx = this.homeCanvas ? this.homeCanvas.getContext('2d') : null;
 
     document.getElementById('btn-start-game').addEventListener('click', () => {
       window.soundManager.init();
@@ -127,6 +130,29 @@ class Game {
     document.getElementById('btn-howto-back').addEventListener('click', () => {
       this.screenHowto.classList.add('hidden');
       this.screenStart.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-open-settings').addEventListener('click', () => {
+      this.screenStart.classList.add('hidden');
+      this.screenSettings.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-settings-back').addEventListener('click', () => {
+      this.screenSettings.classList.add('hidden');
+      this.screenStart.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      const wrapper = document.getElementById('game-wrapper');
+      if (!document.fullscreenElement) {
+        wrapper.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    document.getElementById('btn-exit-game').addEventListener('click', () => {
+      this.showToast('Safe to close this browser tab.');
     });
 
     document.getElementById('btn-resume').addEventListener('click', () => this.togglePause());
@@ -263,6 +289,7 @@ class Game {
     this.screenStart.classList.add('hidden');
     this.screenLevels.classList.add('hidden');
     this.screenHowto.classList.add('hidden');
+    if (this.screenSettings) this.screenSettings.classList.add('hidden');
     this.screenPause.classList.add('hidden');
     this.screenComplete.classList.add('hidden');
     this.screenGameover.classList.add('hidden');
@@ -558,12 +585,99 @@ class Game {
     this.screenGameover.classList.remove('hidden');
   }
 
+  renderHomeScene() {
+    const ctx = this.homeCtx;
+    const t = this.renderer.time;
+    const W = this.homeCanvas.width;
+    const H = this.homeCanvas.height;
+
+    // Deep navy cavern background
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#040914');
+    bg.addColorStop(0.55, '#071428');
+    bg.addColorStop(1, '#0b1c32');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Distant rotating turbine / industrial fan
+    ctx.save();
+    ctx.translate(930, 250);
+    ctx.fillStyle = '#0f2036';
+    ctx.beginPath();
+    ctx.arc(0, 0, 120, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.rotate(t * 0.45);
+    ctx.fillStyle = '#1e3a5f';
+    for (let i = 0; i < 6; i++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath();
+      ctx.roundRect(-12, 16, 24, 92, 6);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Flowing pipes across background
+    ctx.fillStyle = '#162840';
+    ctx.fillRect(0, 130, W, 22);
+    ctx.fillRect(0, 560, W, 26);
+    const flow = (t * 80) % 100;
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.25)';
+    for (let x = -100; x < W + 100; x += 100) {
+      ctx.fillRect(x + flow, 137, 48, 8);
+    }
+
+    // Glowing Cobalt Crystal Cluster on right
+    const glow = 0.65 + 0.35 * Math.sin(t * 3);
+    ctx.fillStyle = `rgba(0, 229, 255, ${0.18 * glow})`;
+    ctx.beginPath();
+    ctx.arc(1080, 510, 120, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#00e5ff';
+    ctx.beginPath();
+    ctx.moveTo(1060, 580);
+    ctx.lineTo(1095, 420);
+    ctx.lineTo(1135, 580);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(1010, 580);
+    ctx.lineTo(1045, 470);
+    ctx.lineTo(1075, 580);
+    ctx.closePath();
+    ctx.fill();
+
+    // Foreground metallic floor
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 620, W, 100);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(0, 620, W, 5);
+
+    // Mining Engineer silhouette/hero on right foreground
+    const hero = new Player(900, 564);
+    hero.facing = -1;
+    hero.idleCycle = t * 2.5;
+    hero.draw(ctx);
+
+    // Floating dust motes
+    for (const d of this.renderer.dust) {
+      ctx.fillStyle = `rgba(0, 229, 255, ${d.alpha * 0.7})`;
+      ctx.beginPath();
+      ctx.arc(d.x % W, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   loop(timestamp) {
     const dt = Math.min(0.033, (timestamp - this.lastTime) / 1000 || 0.016);
     this.lastTime = timestamp;
 
     if (this.state !== 'paused') {
       this.renderer.update(dt);
+    }
+
+    if (this.state === 'start' && this.homeCtx) {
+      this.renderHomeScene();
     }
 
     if (this.state === 'puzzle') {

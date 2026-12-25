@@ -104,26 +104,53 @@
       </div>
     </div>
 
-    <!-- Main Menu Screen -->
-    <div id="screen-start" class="overlay-screen">
-      <div class="modal-card start-card">
-        <div class="title-eyebrow">SUBTERRANEAN INDUSTRIAL ADVENTURE</div>
-        <h1 class="game-title">COBALT<span>: THE DEEP CORE</span></h1>
-        <p class="game-subtitle">
-          Descend into the Deep Core Cobalt Facility. Operate heavy industrial machinery,
-          stabilize coolant &amp; autoclave systems, and restore the central cobalt reactor.
-        </p>
-        <div class="feature-grid">
-          <div class="feature-item"><span class="dot cyan"></span><span>5 Unique Industrial Sectors</span></div>
-          <div class="feature-item"><span class="dot orange"></span><span>Interactive Machine Puzzles</span></div>
-          <div class="feature-item"><span class="dot emerald"></span><span>Illustrated 2D Environments</span></div>
-          <div class="feature-item"><span class="dot red"></span><span>Atmospheric Core Hazards</span></div>
+    <!-- Main Menu Screen (Cinematic 16:9 Landing) -->
+    <div id="screen-start" class="overlay-screen home-screen">
+      <canvas id="homeBgCanvas" width="1280" height="720"></canvas>
+      <div class="home-vignette"></div>
+      <div class="home-layout">
+        <div class="home-left">
+          <div class="title-eyebrow cyan-text">SUBTERRANEAN INDUSTRIAL ADVENTURE</div>
+          <h1 class="home-title-main">COBALT</h1>
+          <div class="home-title-sub">THE DEEP CORE</div>
+          <p class="home-tagline">"DESCEND INTO THE UNKNOWN. RESTORE THE CORE."</p>
+          <div class="home-menu-btns">
+            <button id="btn-start-game" class="menu-btn primary-menu">▶ NEW GAME</button>
+            <button id="btn-continue-game" class="menu-btn orange-menu hidden">▶ CONTINUE</button>
+            <button id="btn-open-levels" class="menu-btn">▶ SELECT LEVEL</button>
+            <button id="btn-open-howto" class="menu-btn">▶ HOW TO PLAY</button>
+            <button id="btn-open-settings" class="menu-btn">▶ SETTINGS</button>
+            <button id="btn-exit-game" class="menu-btn danger-menu">▶ EXIT GAME</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Screen -->
+    <div id="screen-settings" class="overlay-screen hidden">
+      <div class="modal-card settings-card">
+        <div class="title-eyebrow cyan-text">SYSTEM CONFIGURATION</div>
+        <h2 class="modal-title">SETTINGS</h2>
+        <div class="settings-list">
+          <div class="setting-row">
+            <label for="slider-sound">Sound Volume</label>
+            <input id="slider-sound" type="range" min="0" max="100" value="80" />
+          </div>
+          <div class="setting-row">
+            <label for="slider-music">Music Volume</label>
+            <input id="slider-music" type="range" min="0" max="100" value="60" />
+          </div>
+          <div class="setting-row">
+            <span>Display Mode</span>
+            <button id="btn-fullscreen" class="btn-secondary">TOGGLE FULLSCREEN</button>
+          </div>
+          <div class="setting-row">
+            <span>Controls</span>
+            <span class="muted">WASD/Arrows Move • Space Jump • E Interact • F Light</span>
+          </div>
         </div>
         <div class="btn-group">
-          <button id="btn-start-game" class="btn-primary">PLAY GAME</button>
-          <button id="btn-continue-game" class="btn-orange hidden">CONTINUE GAME</button>
-          <button id="btn-open-levels" class="btn-secondary">LEVELS</button>
-          <button id="btn-open-howto" class="btn-secondary">HOW TO PLAY</button>
+          <button id="btn-settings-back" class="btn-primary">BACK</button>
         </div>
       </div>
     </div>
