@@ -13,13 +13,41 @@ class Game {
     this.damageCooldown = 0;
     this.nearInteractable = null;
     this.runId = 0;
+    this.paused = false;
+    this.unlocked = Number(localStorage.getItem("cobalt-unlocked") || 1);
+    this.completedLevels = JSON.parse(localStorage.getItem("cobalt-completed") || "[]");
+    this.settings = {
+      audio: localStorage.getItem("cobalt-audio") !== "false",
+      shake: localStorage.getItem("cobalt-shake") !== "false"
+    };
     this.bindUI();
+    this.buildLevelCards();
   }
 
   bindUI() {
     document.getElementById("btn-start-game").addEventListener("click", () => {
       this.audio.ensure();
-      this.startLevel(0);
+      this.showLevelSelect();
+    });
+    document.getElementById("btn-level-back").addEventListener("click", () => this.showHome());
+    document.getElementById("btn-how-to").addEventListener("click", () => this.openModal("screen-how"));
+    document.getElementById("btn-pause-how").addEventListener("click", () => this.openModal("screen-how"));
+    document.getElementById("btn-settings").addEventListener("click", () => this.openModal("screen-settings"));
+    document.querySelectorAll("[data-close]").forEach((button) => {
+      button.addEventListener("click", () => document.getElementById(button.dataset.close).classList.add("hidden"));
+    });
+    document.getElementById("btn-pause").addEventListener("click", () => this.pause());
+    document.getElementById("btn-resume").addEventListener("click", () => this.resume());
+    document.getElementById("btn-restart-level").addEventListener("click", () => {
+      document.getElementById("pause-menu").classList.add("hidden");
+      this.startLevel(this.levelIndex);
+    });
+    document.getElementById("btn-home").addEventListener("click", () => {
+      this.running = false;
+      this.runId += 1;
+      document.getElementById("pause-menu").classList.add("hidden");
+      this.hideGameHUD();
+      this.showHome();
     });
     document.getElementById("btn-next-level").addEventListener("click", () => {
       document.getElementById("screen-complete").classList.add("hidden");
@@ -38,9 +66,25 @@ class Game {
       const muted = this.audio.toggle();
       event.currentTarget.textContent = muted ? "🔇" : "🔊";
     });
+    document.getElementById("setting-audio").addEventListener("change", (event) => {
+      this.settings.audio = event.target.checked;
+      this.audio.muted = !event.target.checked;
+      localStorage.setItem("cobalt-audio", String(event.target.checked));
+    });
+    document.getElementById("setting-shake").addEventListener("change", (event) => {
+      this.settings.shake = event.target.checked;
+      localStorage.setItem("cobalt-shake", String(event.target.checked));
+    });
+    document.getElementById("setting-audio").checked = this.settings.audio;
+    document.getElementById("setting-shake").checked = this.settings.shake;
 
     window.addEventListener("keydown", (event) => {
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(event.code)) event.preventDefault();
+      if (event.code === "Escape") {
+        if (!document.getElementById("pause-menu").classList.contains("hidden")) this.resume();
+        else if (this.running) this.pause();
+        return;
+      }
       this.keys[event.code] = true;
       if (event.code === "KeyE" && this.running && this.nearInteractable) this.interact(this.nearInteractable);
       if (event.code === "KeyR" && this.running) this.startLevel(this.levelIndex);
@@ -48,6 +92,89 @@ class Game {
     window.addEventListener("keyup", (event) => {
       this.keys[event.code] = false;
     });
+  }
+
+  openModal(id) {
+    document.getElementById(id).classList.remove("hidden");
+  }
+
+  showHome() {
+    this.running = false;
+    this.runId += 1;
+    document.getElementByById("home-screen").classList.remove("hidden");
+    document.getElementById("level-select-screen").classList.add("hidden");
+    document.querySelectorAll(".hud-panel, #hud-controls, #interaction-prompt").forEach((element) =>
+      element.classList.add("hidden"));
+  }
+
+  hideGameHUD() {
+    document.querySelectorAll(".hud-panel, #hud-controls, #interaction-prompt").forEach((element) =>
+      element.classList.add("hidden"));
+  }
+
+  showLevelSelect() {
+    this.buildLevelCards();
+    document.getElementById("home-screen").classList.add("hidden");
+    document.getElementById("level-select-screen").classList.remove("hidden");
+  }
+
+  buildLevelCards() {
+    const grid = document.getElementById("level-grid");
+    const cards = [
+      ["POWER CONDUIT", "Restore primary mine power and activate the relay.", "EASY", "#29d9f3", "#10283a"],
+      ["PRESSURE CHAMBER", "Open isolation valves and stabilize the boiler.", "MEDIUM", "#f29a3f", "#382819"],
+      ["SEALED CHAMBERS", "Recover cobalt seals and unlock the processor.", "MEDIUM", "#36d399", "#12372f"],
+      ["FLOODED DRIFT", "Bring both pumps online and lower the flood gate.", "HARD", "#38bdf8", "#102e44"],
+      ["THE DEEP CORE", "Install coolant rods and stabilize the central reactor.", "HARD", "#ef6262", "#3a1c25"]
+    ];
+    const completedCount = this.completedLevels.length;
+    document.getElementById("total-progress").textContent =
+      `${Math.round((completedCount / LEVELS.length) * 100)}%`;
+
+    grid.innerHTML = cards.map((card, index) => {
+      const locked = index + 1 > this.unlocked;
+      const completed = this.completedLevels.includes(index);
+      const difficulty = index < 2 ? 2 : index < 4 ? 3 : 4;
+      return `<button class="level-card ${locked ? "locked" : ""}" data-level="${index}"
+        style="--card-accent:${card[3]};--card-dark:${card[4]}">
+        <div class="level-art"><span class="level-index">0${index + 1}</span></div>
+        <h3>${card[0]}</h3>
+        <p class="mission">${card[1]}</p>
+        <div class="level-meta">
+          <span class="difficulty">${card[2]}</span>
+          <div class="difficulty-bars">${[1,2,3,4].map((n) =>
+            `<i class="${n <= difficulty ? "on" : ""}"></i>`).join("")}</div>
+        </div>
+        <span class="status-tag">${locked ? "LOCKED" : completed ? "COMPLETE" : "AVAILABLE"}</span>
+      </button>`;
+    }).join("");
+
+    grid.querySelectorAll(".level-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        const index = Number(card.dataset.level);
+        if (index + 1 <= this.unlocked) {
+          this.audio.ensure();
+          this.startLevel(index);
+        }
+      });
+    });
+  }
+
+  pause() {
+    if (!this.running) return;
+    this.paused = true;
+    this.running = false;
+    document.getElementById("pause-menu").classList.remove("hidden");
+  }
+
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.running = true;
+    document.getElementById("pause-menu").classList.add("hidden");
+    this.lastTime = performance.now();
+    const runId = this.runId;
+    requestAnimationFrame((time) => this.loop(time, runId));
   }
 
   cloneLevel(level) {
@@ -59,6 +186,7 @@ class Game {
       document.getElementById("screen-complete").classList.add("hidden");
       document.getElementById("hud-controls").classList.add("hidden");
       document.getElementById("interaction-prompt").classList.add("hidden");
+      this.hideGameHUD();
       document.getElementById("screen-victory").classList.remove("hidden");
       return;
     }
@@ -72,12 +200,18 @@ class Game {
     this.damageCooldown = 0;
     this.completed = false;
     this.running = true;
+    this.paused = false;
     this.nearInteractable = null;
+    document.getElementById("home-screen").classList.add("hidden");
+    document.getElementById("level-select-screen").classList.add("hidden");
     document.getElementById("screen-start").classList.add("hidden");
     document.getElementById("screen-complete").classList.add("hidden");
     document.getElementById("screen-gameover").classList.add("hidden");
     document.getElementById("hud-top-left").classList.remove("hidden");
     document.getElementById("hud-top-right").classList.remove("hidden");
+    document.getElementById("pressure-hud").classList.remove("hidden");
+    document.getElementById("machine-hud").classList.remove("hidden");
+    document.getElementById("sector-map").classList.remove("hidden");
     document.getElementById("hud-controls").classList.remove("hidden");
     this.updateHUD();
     this.lastTime = performance.now();
@@ -179,13 +313,28 @@ class Game {
   showComplete() {
     const minutes = Math.floor(this.levelTime / 60).toString().padStart(2, "0");
     const seconds = Math.floor(this.levelTime % 60).toString().padStart(2, "0");
+    if (!this.completedLevels.includes(this.levelIndex)) {
+      this.completedLevels.push(this.levelIndex);
+      localStorage.setItem("cobalt-completed", JSON.stringify(this.completedLevels));
+    }
+    if (this.levelIndex + 2 > this.unlocked) {
+      this.unlocked = Math.min(LEVELS.length, this.levelIndex + 2);
+      localStorage.setItem("cobalt-unlocked", String(this.unlocked));
+    }
     document.getElementById("complete-title").textContent = `${this.level.sector} CLEARED`;
     document.getElementById("complete-summary").textContent =
       `${this.level.name} stabilized. ${this.level.subtitle}.`;
     document.getElementById("complete-time").textContent = `${minutes}:${seconds}`;
     document.getElementById("complete-integrity").textContent = `${Math.max(0, Math.round(this.integrity))}%`;
-    document.getElementById("complete-systems").textContent =
-      `${this.level.objectives.length}/${this.level.objectives.length}`;
+    const collected = this.level.collectibles.filter((item) => item.collected).length;
+    const score = Math.max(100, Math.round((this.integrity * 10) + (this.level.collectibles.length ? collected * 250 : 500) - this.levelTime * 2));
+    document.getElementById("complete-score").textContent = score;
+    document.getElementById("complete-collected").textContent =
+      `${collected} / ${this.level.collectibles.length}`;
+    document.getElementById("unlock-label").textContent =
+      this.levelIndex === LEVELS.length - 1 ? "FINAL SECTOR" : "NEXT SECTOR";
+    document.getElementById("complete-unlocked").textContent =
+      this.levelIndex === LEVELS.length - 1 ? "COMPLETE" : "UNLOCKED";
     const nextButton = document.getElementById("btn-next-level");
     nextButton.textContent = this.levelIndex === LEVELS.length - 1
       ? "COMPLETE FINAL EXTRACTION"
@@ -209,6 +358,23 @@ class Game {
     const progress = Math.round((completedCount / this.level.objectives.length) * 100);
     document.getElementById("hud-progress-text").textContent = `${progress}%`;
     document.getElementById("hud-progress-fill").style.width = `${progress}%`;
+    const current = this.level.objectives.find((objective) => objective.count < objective.target);
+    document.getElementById("hud-current-objective").textContent =
+      current ? (current.target > 1 ? `${current.label} (${current.count}/${current.target})` : current.label) : "Mission complete";
+
+    const pressure = 34 + progress * 0.66;
+    document.getElementById("pressure-value").textContent = `${Math.round(pressure)}%`;
+    document.getElementById("pressure-fill").style.width = `${pressure}%`;
+
+    const activeMachines = this.level.interactables.filter((item) => item.active).length;
+    const machineStatus = document.getElementById("machine-status");
+    machineStatus.textContent = activeMachines === this.level.interactables.length ? "ONLINE" : "STANDBY";
+    machineStatus.style.color = activeMachines === this.level.interactables.length ? "var(--emerald)" : "var(--cyan)";
+    document.querySelectorAll("#machine-lights i").forEach((light, index) =>
+      light.classList.toggle("active", index < activeMachines));
+
+    const mapPosition = Math.max(0, Math.min(94, (this.player.x / 1280) * 94));
+    document.getElementById("map-player").style.left = `${mapPosition}%`;
     const list = document.getElementById("hud-objectives");
     list.innerHTML = this.level.objectives.map((objective) => {
       const done = objective.count >= objective.target;
@@ -218,6 +384,7 @@ class Game {
       return `<li class="${done ? "done" : ""}"><span class="obj-dot"></span>${text}</li>`;
     }).join("");
     document.getElementById("hud-integrity-fill").style.width = `${Math.max(0, this.integrity)}%`;
+    document.getElementById("health-text").textContent = `${Math.max(0, Math.round(this.integrity))}%`;
   }
 }
 

@@ -2,145 +2,180 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>COBALT: THE DEEP CORE</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="game-wrapper">
+  <main id="game-wrapper" aria-label="COBALT: The Deep Core game">
     <canvas id="gameCanvas" width="1280" height="720"></canvas>
 
-    <!-- Top-Left Mission HUD -->
-    <div id="hud-top-left" class="hud-panel hidden">
+    <section id="home-screen" class="screen home-screen">
+      <div class="mine-atmosphere" aria-hidden="true">
+        <div class="mine-beam beam-one"></div>
+        <div class="mine-beam beam-two"></div>
+        <div class="mine-rail rail-one"></div>
+        <div class="mine-rail rail-two"></div>
+        <div class="mine-machine machine-left"><i></i><b></b></div>
+        <div class="mine-machine machine-right"><i></i><b></b></div>
+        <div class="mine-worker"><span class="helmet"></span><span class="body"></span></div>
+      </div>
+      <header class="home-header">
+        <div class="brand-mark"><span>CO</span></div>
+        <div class="operation-state"><i></i> FACILITY STATUS <strong>OFFLINE</strong></div>
+      </header>
+      <div class="home-content">
+        <p class="eyebrow">SECTOR 7G • UNDERGROUND OPERATIONS</p>
+        <h1>COBALT<span>THE DEEP CORE</span></h1>
+        <p class="home-copy">Restore the lost refinery. Stabilize the autoclaves. Descend below 4,000 metres.</p>
+        <div class="home-actions">
+          <button id="btn-start-game" class="primary-action"><span>START GAME</span><b>→</b></button>
+          <button id="btn-how-to" class="secondary-action">HOW TO PLAY</button>
+          <button id="btn-settings" class="icon-action" title="Settings">⚙</button>
+        </div>
+      </div>
+      <div class="depth-readout"><span>DEPTH</span><strong>4,287 m</strong></div>
+    </section>
+
+    <section id="level-select-screen" class="screen panel-screen hidden">
+      <div class="screen-heading">
+        <button id="btn-level-back" class="back-button">← HOME</button>
+        <div>
+          <p class="eyebrow">MISSION DIRECTORY</p>
+          <h2>SELECT SECTOR</h2>
+        </div>
+        <div class="progress-summary"><span>FACILITY RESTORATION</span><strong id="total-progress">0%</strong></div>
+      </div>
+      <div id="level-grid" class="level-grid"></div>
+    </section>
+
+    <div id="hud-top-left" class="hud-panel mission-hud hidden">
       <div class="hud-header">
         <span id="hud-level-badge" class="badge-cyan">SECTOR 01</span>
-        <span id="hud-mission-title">DEEP CORE IGNITION</span>
+        <span id="hud-mission-title">POWER CONDUIT</span>
       </div>
       <div class="progress-container">
-        <div class="progress-label">
-          <span>MISSION PROGRESS</span>
-          <span id="hud-progress-text">0%</span>
-        </div>
-        <div class="progress-bar-bg">
-          <div id="hud-progress-fill" class="progress-bar-fill"></div>
-        </div>
+        <div class="progress-label"><span>MISSION PROGRESS</span><span id="hud-progress-text">0%</span></div>
+        <div class="progress-bar-bg"><div id="hud-progress-fill" class="progress-bar-fill"></div></div>
       </div>
+      <div class="current-objective"><span>CURRENT OBJECTIVE</span><strong id="hud-current-objective">Recover power cells</strong></div>
       <ul id="hud-objectives" class="objectives-list"></ul>
     </div>
 
-    <!-- Top-Right Status & Controls -->
-    <div id="hud-top-right" class="hud-panel hidden">
-      <div class="status-row">
-        <span class="status-label">SUIT INTEGRITY</span>
-        <div class="integrity-bar-bg">
-          <div id="hud-integrity-fill" class="integrity-bar-fill"></div>
-        </div>
+    <div id="hud-top-right" class="hud-panel status-hud hidden">
+      <div class="health-block">
+        <div class="status-label"><span>SUIT INTEGRITY</span><strong id="health-text">100%</strong></div>
+        <div class="integrity-bar-bg"><div id="hud-integrity-fill" class="integrity-bar-fill"></div></div>
       </div>
       <div class="hud-actions">
         <button id="btn-mute" class="icon-btn" title="Toggle Audio">🔊</button>
-        <button id="btn-restart" class="icon-btn" title="Restart Sector">↻</button>
+        <button id="btn-pause" class="icon-btn" title="Pause">Ⅱ</button>
       </div>
     </div>
 
-    <!-- Bottom Controls Hint -->
+    <div id="pressure-hud" class="hud-panel pressure-hud hidden">
+      <div class="pressure-head"><span>CORE PRESSURE</span><strong id="pressure-value">42%</strong></div>
+      <div class="pressure-scale"><div id="pressure-fill"></div><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <div id="machine-hud" class="hud-panel machine-hud hidden">
+      <div class="machine-head"><span>MACHINE STATUS</span><b id="machine-status">STANDBY</b></div>
+      <div id="machine-lights" class="machine-lights"><i></i><i></i><i></i></div>
+    </div>
+
+    <div id="sector-map" class="hud-panel sector-map hidden">
+      <div class="map-title">SECTOR MAP</div>
+      <div class="map-track">
+        <span class="map-player" id="map-player"></span>
+        <span class="map-node node-a"></span>
+        <span class="map-node node-b"></span>
+        <span class="map-node node-c"></span>
+      </div>
+    </div>
+
     <div id="hud-controls" class="hud-controls hidden">
-      <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
-      <span><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> Jump</span>
-      <span><kbd>E</kbd> Interact / Activate</span>
-      <span><kbd>R</kbd> Restart Sector</span>
+      <span><kbd>A</kbd><kbd>D</kbd> MOVE</span>
+      <span><kbd>W</kbd> JUMP</span>
+      <span><kbd>E</kbd> INTERACT</span>
+      <span><kbd>ESC</kbd> PAUSE</span>
     </div>
+    <div id="interaction-prompt" class="interaction-prompt hidden">Press <kbd>E</kbd> to <span id="prompt-action-text">Interact</span></div>
 
-    <!-- Interaction Prompt -->
-    <div id="interaction-prompt" class="interaction-prompt hidden">
-      Press <kbd>E</kbd> to <span id="prompt-action-text">Interact</span>
-    </div>
-
-    <!-- Start Screen -->
-    <div id="screen-start" class="overlay-screen">
-      <div class="modal-card start-card">
-        <div class="title-eyebrow">SUBTERRANEAN INDUSTRIAL ADVENTURE</div>
-        <h1 class="game-title">COBALT<span>: THE DEEP CORE</span></h1>
-        <p class="game-subtitle">
-          Descend into Sector 7G of the Deep Core Cobalt Refinery. Navigate hazardous industrial
-          machinery, restore power relays, stabilize autoclave chambers, and extract pure cobalt ore.
-        </p>
-        <div class="feature-grid">
-          <div class="feature-item">
-            <span class="dot cyan"></span>
-            <span>5 Progressive Sectors</span>
-          </div>
-          <div class="feature-item">
-            <span class="dot orange"></span>
-            <span>Interactive Machinery</span>
-          </div>
-          <div class="feature-item">
-            <span class="dot emerald"></span>
-            <span>Multi-Objective Missions</span>
-          </div>
-          <div class="feature-item">
-            <span class="dot red"></span>
-            <span>Industrial Hazards</span>
-          </div>
-        </div>
-        <div class="btn-group">
-          <button id="btn-start-game" class="btn-primary">INITIATE DESCENT</button>
+    <section id="pause-menu" class="overlay-screen hidden">
+      <div class="modal-card menu-card">
+        <p class="eyebrow">SYSTEM HOLD</p>
+        <h2 class="modal-title">GAME PAUSED</h2>
+        <div class="menu-list">
+          <button id="btn-resume" class="menu-button"><span>RESUME</span><b>→</b></button>
+          <button id="btn-restart-level" class="menu-button"><span>RESTART LEVEL</span><b>↻</b></button>
+          <button id="btn-pause-how" class="menu-button"><span>HOW TO PLAY</span><b>?</b></button>
+          <button id="btn-home" class="menu-button danger-menu"><span>RETURN TO HOME</span><b>⌂</b></button>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Level Complete Screen -->
-    <div id="screen-complete" class="overlay-screen hidden">
+    <section id="screen-how" class="overlay-screen hidden">
+      <div class="modal-card help-card">
+        <button class="modal-close" data-close="screen-how">×</button>
+        <p class="eyebrow">ENGINEER FIELD GUIDE</p>
+        <h2 class="modal-title">HOW TO PLAY</h2>
+        <div class="help-grid">
+          <div><kbd>A</kbd><kbd>D</kbd><strong>Move</strong><span>Traverse platforms and tunnels</span></div>
+          <div><kbd>W</kbd><kbd>SPACE</kbd><strong>Jump</strong><span>Clear hazards and reach platforms</span></div>
+          <div><kbd>E</kbd><strong>Interact</strong><span>Activate machinery and collect seals</span></div>
+          <div><kbd>ESC</kbd><strong>Pause</strong><span>Open the system menu</span></div>
+        </div>
+        <button class="primary-action compact" data-close="screen-how"><span>ACKNOWLEDGE</span><b>✓</b></button>
+      </div>
+    </section>
+
+    <section id="screen-settings" class="overlay-screen hidden">
+      <div class="modal-card settings-card">
+        <button class="modal-close" data-close="screen-settings">×</button>
+        <p class="eyebrow">SYSTEM CONFIGURATION</p>
+        <h2 class="modal-title">SETTINGS</h2>
+        <label class="setting-row"><span><strong>MASTER AUDIO</strong><small>Machine effects and feedback</small></span><input id="setting-audio" type="checkbox" checked /></label>
+        <label class="setting-row"><span><strong>SCREEN SHAKE</strong><small>Impact and hazard feedback</small></span><input id="setting-shake" type="checkbox" checked /></label>
+        <button class="primary-action compact" data-close="screen-settings"><span>APPLY</span><b>✓</b></button>
+      </div>
+    </section>
+
+    <section id="screen-complete" class="overlay-screen hidden">
       <div class="modal-card complete-card">
-        <div class="title-eyebrow emerald-text">SECTOR OBJECTIVES COMPLETE</div>
+        <div class="completion-badge">✓</div>
+        <p class="eyebrow emerald-text">SECTOR OBJECTIVES COMPLETE</p>
         <h2 id="complete-title" class="modal-title">SECTOR 01 CLEARED</h2>
         <p id="complete-summary" class="modal-desc">All systems nominal. Proceeding to deeper strata.</p>
         <div class="stats-row">
-          <div class="stat-box">
-            <span class="stat-label">TIME</span>
-            <span id="complete-time" class="stat-value">00:00</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">SUIT INTEGRITY</span>
-            <span id="complete-integrity" class="stat-value">100%</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">SYSTEMS ONLINE</span>
-            <span id="complete-systems" class="stat-value">3/3</span>
-          </div>
+          <div class="stat-box"><span class="stat-label">TIME</span><strong id="complete-time" class="stat-value">00:00</strong></div>
+          <div class="stat-box"><span class="stat-label">SUIT</span><strong id="complete-integrity" class="stat-value">100%</strong></div>
+          <div class="stat-box"><span class="stat-label">SCORE</span><strong id="complete-score" class="stat-value">1000</strong></div>
         </div>
-        <div class="btn-group">
-          <button id="btn-next-level" class="btn-primary">DESCEND TO NEXT SECTOR</button>
-        </div>
+        <div class="unlock-row"><span>COLLECTED ITEMS</span><strong id="complete-collected">0 / 0</strong></div>
+        <div class="unlock-row"><span id="unlock-label">NEXT SECTOR</span><strong id="complete-unlocked">UNLOCKED</strong></div>
+        <button id="btn-next-level" class="primary-action compact"><span>CONTINUE DESCENT</span><b>→</b></button>
       </div>
-    </div>
+    </section>
 
-    <!-- Game Over / Suit Failure Screen -->
-    <div id="screen-gameover" class="overlay-screen hidden">
+    <section id="screen-gameover" class="overlay-screen hidden">
       <div class="modal-card danger-card">
-        <div class="title-eyebrow red-text">CRITICAL HAZARD ALERT</div>
-        <h2 class="modal-title">SUIT INTEGRITY COMPROMISED</h2>
+        <p class="eyebrow red-text">CRITICAL HAZARD ALERT</p>
+        <h2 class="modal-title">SUIT INTEGRITY LOST</h2>
         <p class="modal-desc">Emergency evacuation triggered. Re-initialize sector systems to continue.</p>
-        <div class="btn-group">
-          <button id="btn-retry-level" class="btn-danger">RE-DEPLOY TO SECTOR</button>
-        </div>
+        <button id="btn-retry-level" class="danger-action">RE-DEPLOY TO SECTOR</button>
       </div>
-    </div>
+    </section>
 
-    <!-- Final Victory Screen -->
-    <div id="screen-victory" class="overlay-screen hidden">
+    <section id="screen-victory" class="overlay-screen hidden">
       <div class="modal-card victory-card">
-        <div class="title-eyebrow cyan-text">DEEP CORE EXTRACTION COMPLETE</div>
+        <div class="completion-badge cyan-badge">★</div>
+        <p class="eyebrow cyan-text">DEEP CORE EXTRACTION COMPLETE</p>
         <h2 class="modal-title">MISSION ACCOMPLISHED</h2>
-        <p class="modal-desc">
-          You have successfully stabilized all five sectors of the Cobalt Deep Core Facility,
-          restoring full autoclave production and securing the subterranean refinery.
-        </p>
-        <div class="btn-group">
-          <button id="btn-play-again" class="btn-primary">PLAY AGAIN</button>
-        </div>
+        <p class="modal-desc">All five sectors are stable. The Cobalt Deep Core Facility is operational.</p>
+        <button id="btn-play-again" class="primary-action compact"><span>PLAY AGAIN</span><b>↻</b></button>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 
   <script src="js/audio.js"></script>
   <script src="js/levels.js"></script>
@@ -149,5 +184,3 @@
   <script src="js/game.js"></script>
 </body>
 </html>
-     <!-- Put your comment between the comment tags-->
-  
