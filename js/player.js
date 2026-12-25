@@ -285,11 +285,14 @@ class Player {
     ctx.strokeStyle = '#8493a8';
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = '#00e5ff';
+    ctx.fillStyle = '#39eaff';
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = '#39eaff';
     ctx.beginPath();
     ctx.roundRect(-14, -38, 5, 14, 2);
     ctx.fill();
-    ctx.fillStyle = '#f58220';
+    ctx.fillStyle = '#ff4fd8';
+    ctx.shadowColor = '#ff4fd8';
     ctx.fillRect(-14, -21, 5, 3);
 
     // Torso (Mining Engineer Uniform)
@@ -331,6 +334,9 @@ class Player {
     ctx.beginPath();
     ctx.arc(1, -49, 8.5, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = '#39eaff';
 
     // Visor / Safety Goggles
     ctx.fillStyle = '#00e5ff';

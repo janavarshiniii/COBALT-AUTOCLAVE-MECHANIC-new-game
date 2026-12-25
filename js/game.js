@@ -315,6 +315,10 @@ class Game {
     this.levelTime = 0;
     this.timeRemaining = this.level.timeLimit || null;
     this.state = 'playing';
+    this.wrapperEl.classList.remove('level-enter');
+    void this.wrapperEl.offsetWidth;
+    this.wrapperEl.classList.add('level-enter');
+    setTimeout(() => this.wrapperEl.classList.remove('level-enter'), 900);
 
     const navLvl = document.getElementById('nav-current-level');
     if (navLvl) navLvl.textContent = `${this.level.badge} • ${this.level.title}`;
@@ -593,11 +597,11 @@ class Game {
     const W = this.homeCanvas.width;
     const H = this.homeCanvas.height;
 
-    // Deep navy cavern background
+    // Deep-violet neon cavern background
     const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#040914');
-    bg.addColorStop(0.55, '#071428');
-    bg.addColorStop(1, '#0b1c32');
+    bg.addColorStop(0, '#08051d');
+    bg.addColorStop(0.55, '#17103d');
+    bg.addColorStop(1, '#07182d');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
@@ -623,7 +627,7 @@ class Game {
     ctx.fillRect(0, 130, W, 22);
     ctx.fillRect(0, 560, W, 26);
     const flow = (t * 80) % 100;
-    ctx.fillStyle = 'rgba(0, 229, 255, 0.25)';
+    ctx.fillStyle = 'rgba(57, 234, 255, 0.38)';
     for (let x = -100; x < W + 100; x += 100) {
       ctx.fillRect(x + flow, 137, 48, 8);
     }
@@ -691,20 +695,23 @@ class Game {
       ctx.fill();
     }
 
-    // Glowing Cobalt Crystal Cluster on right
+    // Glowing multicolor Cobalt Crystal Cluster on right
     const glow = 0.65 + 0.35 * Math.sin(t * 3);
-    ctx.fillStyle = `rgba(0, 229, 255, ${0.18 * glow})`;
+    ctx.fillStyle = `rgba(157, 124, 255, ${0.2 * glow})`;
     ctx.beginPath();
     ctx.arc(1080, 510, 120, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#00e5ff';
+    ctx.fillStyle = '#39eaff';
+    ctx.shadowBlur = 26;
+    ctx.shadowColor = '#39eaff';
     ctx.beginPath();
     ctx.moveTo(1060, 580);
     ctx.lineTo(1095, 420);
     ctx.lineTo(1135, 580);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#38bdf8';
+    ctx.shadowColor = '#ff4fd8';
+    ctx.fillStyle = '#ff4fd8';
     ctx.beginPath();
     ctx.moveTo(1010, 580);
     ctx.lineTo(1045, 470);
@@ -857,6 +864,13 @@ class Game {
             ore.collected = true;
             oreChanged = true;
             window.soundManager.playCollect();
+            this.renderer.triggerShake(0.16, 2.5);
+            this.renderer.spawnSparks(ore.x + 12, ore.y + 12, 18, '#dfff37');
+            this.wrapperEl?.classList.remove('collect-flash');
+            if (this.wrapperEl) {
+              void this.wrapperEl.offsetWidth;
+              this.wrapperEl.classList.add('collect-flash');
+            }
           }
         }
       }
