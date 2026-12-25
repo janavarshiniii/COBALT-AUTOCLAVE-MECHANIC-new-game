@@ -1,10 +1,10 @@
 // COBALT AUTOCLAVE MECHANIC — 3-Lane 2D Endless Runner (Subway Surfers Style)
 const ZONES = [
-  { id: 1, name: 'LEVEL 1 • NEON MINE', accent: '#00f0ff', glow: '#a855f7', baseSpeed: 0.42, goalCoins: 30, exitName: 'Neon Mine Exit' },
-  { id: 2, name: 'LEVEL 2 • CRYSTAL TUNNEL', accent: '#3b82f6', glow: '#00f0ff', baseSpeed: 0.48, goalCoins: 50, exitName: 'Crystal Tunnel Exit' },
-  { id: 3, name: 'LEVEL 3 • CHEMICAL FACTORY', accent: '#ec4899', glow: '#a855f7', baseSpeed: 0.54, goalCoins: 70, exitName: 'Chemical Factory Exit' },
-  { id: 4, name: 'LEVEL 4 • ENERGY REACTOR', accent: '#fb923c', glow: '#ec4899', baseSpeed: 0.60, goalCoins: 90, exitName: 'Energy Reactor Exit' },
-  { id: 5, name: 'LEVEL 5 • DEEP CORE', accent: '#84cc16', glow: '#00f0ff', baseSpeed: 0.66, goalCoins: 120, exitName: 'Deep Core Exit' }
+  { id: 1, name: 'LEVEL 1 • ENTRY SHAFT', accent: '#38bdf8', glow: '#f59e0b', baseSpeed: 0.27, goalCoins: 30, exitName: 'Entry Shaft Exit' },
+  { id: 2, name: 'LEVEL 2 • CRYSTAL TUNNEL', accent: '#60a5fa', glow: '#38bdf8', baseSpeed: 0.31, goalCoins: 50, exitName: 'Crystal Tunnel Exit' },
+  { id: 3, name: 'LEVEL 3 • ORE PROCESSING', accent: '#f59e0b', glow: '#38bdf8', baseSpeed: 0.35, goalCoins: 70, exitName: 'Ore Processing Exit' },
+  { id: 4, name: 'LEVEL 4 • AUTOCLAVE BAY', accent: '#fb923c', glow: '#f59e0b', baseSpeed: 0.39, goalCoins: 90, exitName: 'Autoclave Bay Exit' },
+  { id: 5, name: 'LEVEL 5 • DEEP CORE', accent: '#38bdf8', glow: '#10b981', baseSpeed: 0.43, goalCoins: 120, exitName: 'Deep Core Exit' }
 ];
 
 const COLLECTIBLE_TYPES = [
@@ -403,24 +403,24 @@ class CobaltRunner {
 
     if (!this.isRunning) return;
 
-    // Continuous forward running
-    this.runCycle += dt * (10 + this.speed * 10);
-    this.roadScroll = (this.roadScroll + this.speed * dt * 2.2) % 1;
+    // Continuous forward running (slower, smoother, gradual ramp)
+    this.runCycle += dt * (8 + this.speed * 10);
+    this.roadScroll = (this.roadScroll + this.speed * dt * 2.0) % 1;
     this.distance += this.speed * dt * 32;
-    this.score += this.speed * dt * 18;
-    this.speed = Math.min(1.15, ZONES[this.zoneIdx].baseSpeed + this.distance * 0.00028);
+    this.score += this.speed * dt * 16;
+    this.speed = Math.min(0.68, ZONES[this.zoneIdx].baseSpeed + this.distance * 0.00014);
 
-    // Spawn obstacles & coins
+    // Spawn obstacles with generous spacing & fair reaction time
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this.spawnObstaclePattern();
-      this.spawnTimer = Math.max(0.75, 1.55 - this.speed * 0.65);
+      this.spawnTimer = Math.max(1.35, 2.35 - this.speed * 0.9);
     }
 
     this.coinTimer -= dt;
     if (this.coinTimer <= 0) {
       this.spawnCoinTrail();
-      this.coinTimer = 1.9;
+      this.coinTimer = 2.1;
     }
 
     // Move & collide obstacles
@@ -540,23 +540,23 @@ class CobaltRunner {
       ctx.translate((Math.random() - 0.5) * this.shake * 2, (Math.random() - 0.5) * this.shake * 2);
     }
 
-    // Neon underground tunnel background
+    // Realistic underground rocky cobalt mine background
     const bg = ctx.createLinearGradient(0, 0, 0, this.H);
-    bg.addColorStop(0, '#060418');
-    bg.addColorStop(0.35, '#130c36');
-    bg.addColorStop(1, '#09142b');
+    bg.addColorStop(0, '#0a0f18');
+    bg.addColorStop(0.35, '#171d28');
+    bg.addColorStop(1, '#101622');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, this.W, this.H);
 
-    // Vanishing point glowing tunnel portal
-    const portal = ctx.createRadialGradient(this.W / 2, 170, 12, this.W / 2, 170, 260);
-    portal.addColorStop(0, z.accent);
-    portal.addColorStop(0.4, 'rgba(168, 85, 247, 0.35)');
+    // Subtle warm ceiling light glow at tunnel vanishing point
+    const portal = ctx.createRadialGradient(this.W / 2, 170, 12, this.W / 2, 170, 290);
+    portal.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
+    portal.addColorStop(0.45, 'rgba(56, 189, 248, 0.16)');
     portal.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = portal;
     ctx.fillRect(0, 0, this.W, 430);
 
-    // Detailed side-wall industrial scenery (liquid tanks, glowing crystals, neon pipes)
+    // Detailed side-wall mining environment (steel arches, warm lamps, pipelines, cobalt ore)
     for (let i = 0; i < 6; i++) {
       const sz = (i / 6 + this.roadScroll * 0.16) % 1;
       const pL = this.project(0, sz);
@@ -564,20 +564,36 @@ class CobaltRunner {
       const sc = pL.scale;
       const lx = pL.x - 165 * sc;
       const rx = pR.x + 165 * sc;
-      const tankW = 46 * sc;
-      const tankH = 110 * sc;
+      const tankW = 48 * sc;
+      const tankH = 115 * sc;
 
-      // Left glowing coolant tank
-      ctx.fillStyle = '#1e1b4b';
+      // Steel support arch beam overhead
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = Math.max(2, 10 * sc);
+      ctx.beginPath();
+      ctx.moveTo(lx + tankW * 0.5, pL.y);
+      ctx.lineTo(lx + tankW * 0.5, pL.y - 230 * sc);
+      ctx.lineTo(rx - tankW * 0.5, pR.y - 230 * sc);
+      ctx.lineTo(rx - tankW * 0.5, pR.y);
+      ctx.stroke();
+
+      // Warm yellow industrial ceiling lamp
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(this.W / 2, pL.y - 226 * sc, 5 * sc, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Left industrial storage tank / pipe housing
+      ctx.fillStyle = '#242c38';
       ctx.fillRect(lx - tankW / 2, pL.y - tankH, tankW, tankH);
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(0, 240, 255, 0.45)' : 'rgba(236, 72, 153, 0.45)';
-      ctx.fillRect(lx - tankW / 3, pL.y - tankH * 0.8, tankW * 0.66, tankH * 0.7);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.35)' : 'rgba(245, 158, 11, 0.35)';
+      ctx.fillRect(lx - tankW / 3, pL.y - tankH * 0.78, tankW * 0.66, tankH * 0.65);
 
-      // Right neon crystal cluster
-      ctx.fillStyle = i % 2 === 0 ? z.accent : z.glow;
+      // Right natural blue cobalt crystal cluster in stone
+      ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#1d4ed8';
       ctx.beginPath();
       ctx.moveTo(rx - 18 * sc, pR.y);
-      ctx.lineTo(rx, pR.y - 82 * sc);
+      ctx.lineTo(rx, pR.y - 78 * sc);
       ctx.lineTo(rx + 18 * sc, pR.y);
       ctx.closePath();
       ctx.fill();
@@ -601,8 +617,8 @@ class CobaltRunner {
       ctx.restore();
     }
 
-    // Three-lane perspective track
-    ctx.fillStyle = '#0f172a';
+    // Three-lane industrial mine pathway
+    ctx.fillStyle = '#1e2530';
     ctx.beginPath();
     ctx.moveTo(this.W / 2 - 48, 170);
     ctx.lineTo(this.W / 2 + 48, 170);
@@ -611,8 +627,8 @@ class CobaltRunner {
     ctx.closePath();
     ctx.fill();
 
-    // Glowing side rails
-    ctx.strokeStyle = z.accent;
+    // Steel side safety rails
+    ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(this.W / 2 - 48, 170);
@@ -621,8 +637,8 @@ class CobaltRunner {
     ctx.lineTo(this.W / 2 + 420, 620);
     ctx.stroke();
 
-    // Lane dividers (separating Left, Middle, Right)
-    ctx.strokeStyle = 'rgba(168, 85, 247, 0.7)';
+    // Lane dividers (metal safety markings)
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
     ctx.lineWidth = 2.5;
     [-0.33, 0.33].forEach((frac) => {
       ctx.beginPath();
