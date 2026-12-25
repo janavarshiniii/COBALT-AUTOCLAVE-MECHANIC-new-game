@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Cobalt Rush: Mineral Depths</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0b0807;
+    color: #e8f0fc;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #wrap {
+    position: relative;
+    width: 100%; max-width: 960px;
+    height: 100%; max-height: 540px;
+    aspect-ratio: 16 / 9;
+    background: #17110F;
+    border: 2px solid #1F5FD1;
+    box-shadow: 0 0 40px rgba(31,95,209,0.28);
+    overflow: hidden;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 8px 12px; pointer-events: none; z-index: 6;
+  }
+  .hud-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    background: rgba(23,17,15,0.88);
+    border: 1px solid rgba(111,168,255,0.45);
+    border-radius: 6px; padding: 4px 9px;
+    font-size: 11px; font-weight: 700;
+  }
+  .pill span { color: #6FA8FF; margin-right: 4px; font-size: 10px; }
+  .pill.lives { color: #FF3B47; letter-spacing: 2px; font-size: 13px; }
+  .pill.cave { border-color: #C8743A; color: #FFD27A; }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(23,17,15,0.92); color: #e8f0fc;
+    border: 1px solid #6FA8FF; border-radius: 6px;
+    padding: 4px 9px; font-size: 11px; font-weight: 700;
+  }
+  .hud-btn:hover { background: #1F5FD1; }
+
+  #banner {
+    position: absolute; top: 48px; left: 50%; transform: translateX(-50%);
+    padding: 5px 14px; border-radius: 6px;
+    background: rgba(23,17,15,0.94); border: 2px solid #FFD27A;
+    color: #FFD27A; font-size: 12px; font-weight: 800;
+    z-index: 7; pointer-events: none; text-align: center;
+  }
+  #banner.danger { border-color: #FF3B47; color: #FF3B47; }
+
+  #gaugePanel {
+    position: absolute; right: 12px; top: 48px;
+    width: 118px; background: rgba(15,18,28,0.94);
+    border: 2px solid #1F5FD1; border-radius: 10px;
+    padding: 8px; text-align: center; z-index: 7;
+  }
+  .g-title { font-size: 9px; font-weight: 800; color: #6FA8FF; letter-spacing: 0.6px; }
+  .g-val { font-size: 17px; font-weight: 900; color: #fff; }
+  .g-temp { font-size: 10px; color: #FFD27A; margin-bottom: 5px; }
+  .g-track {
+    position: relative; width: 26px; height: 112px; margin: 0 auto 6px;
+    background: #141c30; border: 2px solid #3c4d6b; border-radius: 6px; overflow: hidden;
+  }
+  .g-safe {
+    position: absolute; left: 0; right: 0;
+    background: rgba(57,217,138,0.35);
+    border-top: 2px solid #39D98A; border-bottom: 2px solid #39D98A;
+  }
+  .g-needle {
+    position: absolute; left: 0; right: 0; height: 5px;
+    background: #00E5FF; box-shadow: 0 0 8px #00E5FF;
+  }
+  .g-bar-bg { width: 100%; height: 8px; background: #141c30; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .g-bar-fill { height: 100%; width: 0%; background: #39D98A; }
+  .g-warn { font-size: 9px; font-weight: 800; color: #FF3B47; min-height: 12px; margin-top: 3px; }
+
+  #controls {
+    position: absolute; bottom: 8px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none; z-index: 7;
+  }
+  .ctrl-pair { display: flex; gap: 6px; pointer-events: auto; }
+  .ctrl-btn {
+    min-width: 58px; height: 42px; border-radius: 8px;
+    background: rgba(23,17,15,0.84); color: #e8f0fc;
+    border: 2px solid #6FA8FF; font-size: 11px; font-weight: 800;
+    cursor: pointer; touch-action: none;
+  }
+  .ctrl-btn:active, .ctrl-btn.active { background: #1F5FD1; transform: scale(0.95); }
+  .ctrl-btn.steam { border-color: #FFB000; color: #FFD27A; }
+  .ctrl-btn.vent { border-color: #00E5FF; color: #00E5FF; }
+
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(12,9,8,0.9);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; text-align: center; z-index: 20;
+  }
+  .card {
+    background: linear-gradient(160deg, #1b1614 0%, #0e1322 100%);
+    border: 2px solid #1F5FD1; border-radius: 14px;
+    padding: 20px 24px; max-width: 560px; width: 100%;
+    box-shadow: 0 0 36px rgba(31,95,209,0.35);
+  }
+  h1 { font-size: 28px; font-weight: 900; color: #6FA8FF; letter-spacing: 1px; margin-bottom: 4px; }
+  .sub { font-size: 11px; color: #FFD27A; letter-spacing: 1.8px; font-weight: 700; margin-bottom: 10px; }
+  .desc { font-size: 12px; color: #cbd5e1; line-height: 1.45; margin-bottom: 12px; }
+  .level-list { display: grid; gap: 6px; margin-bottom: 12px; text-align: left; }
+  .lvl-btn {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; border-radius: 8px;
+    background: #1a2133; border: 1px solid #355084;
+    color: #e8f0fc; cursor: pointer; font-size: 12px; font-weight: 700;
+  }
+  .lvl-btn:hover:not(:disabled) { border-color: #00E5FF; }
+  .lvl-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .stars { color: #FFD27A; letter-spacing: 2px; }
+  .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    padding: 9px 20px; border-radius: 8px; border: none;
+    font-size: 13px; font-weight: 800; cursor: pointer;
+    background: linear-gradient(135deg, #1F5FD1, #00B8D4); color: #fff;
+  }
+  .btn.alt { background: #1e2940; border: 1px solid #6FA8FF; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 14px; }
+  .stat-box { background: #1a2133; border: 1px solid #355084; border-radius: 8px; padding: 8px; }
+  .stat-box b { display: block; font-size: 17px; color: #00E5FF; }
+  .stat-box small { font-size: 9px; color: #9eb3d6; font-weight: 700; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="540"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-group">
+      <div class="pill"><span>LVL</span><b id="h-lvl">1</b></div>
+      <div class="pill"><span>NODES</span><b id="h-nodes">0/2</b></div>
+      <div class="pill"><span>SCORE</span><b id="h-score">0</b></div>
+      <div class="pill"><span>MIN</span><b id="h-min">0</b></div>
+      <div class="pill cave"><span>CAVE-IN</span><b id="h-cave">100%</b></div>
+      <div class="pill hidden" id="h-pu" style="border-color:#39D98A;color:#39D98A;"></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill lives" id="h-lives">♥♥♥</div>
+      <button class="hud-btn" id="btn-mute">SFX</button>
+      <button class="hud-btn" id="btn-pause">II</button>
+    </div>
+  </div>
+
+  <div id="banner" class="hidden"></div>
+
+  <div id="gaugePanel" class="hidden">
+    <div class="g-title">AUTOCLAVE</div>
+    <div class="g-val"><span id="g-kpa">100</span> kPa</div>
+    <div class="g-temp" id="g-temp">121°C</div>
+    <div class="g-track">
+      <div class="g-safe" id="g-safe"></div>
+      <div class="g-needle" id="g-needle"></div>
+    </div>
+    <div class="g-title">STERILIZE</div>
+    <div class="g-bar-bg"><div class="g-bar-fill" id="g-fill"></div></div>
+    <div class="g-warn" id="g-warn"></div>
+  </div>
+
+  <div id="controls" class="hidden">
+    <div class="ctrl-pair">
+      <button class="ctrl-btn" id="c-left">◀</button>
+      <button class="ctrl-btn" id="c-jump">▲</button>
+      <button class="ctrl-btn" id="c-slide">▼</button>
+      <button class="ctrl-btn" id="c-right">▶</button>
+    </div>
+    <div class="ctrl-pair">
+      <button class="ctrl-btn steam" id="c-steam">STEAM</button>
+      <button class="ctrl-btn vent" id="c-vent">VENT</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="s-menu">
+    <div class="card">
+      <h1>COBALT RUSH</h1>
+      <div class="sub">MINERAL DEPTHS</div>
+      <p class="desc">
+        Sprint through a 3D-perspective underground mine escaping a rolling cave-in.
+        Switch lanes, jump, slide, collect minerals, sterilize trays in cobalt-alloy
+        autoclaves, and pass open cyan barriers!
+      </p>
+      <div class="level-list" id="level-list"></div>
+      <div class="btn-row">
+        <button class="btn" id="btn-play">PLAY LEVEL 1</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="s-pause">
+    <div class="card">
+      <h1>PAUSED</h1>
+      <p class="desc">←/→ Lane • ↑ Jump • ↓ Slide • Hold Space/STEAM raise pressure • Hold V/VENT lower pressure</p>
+      <div class="btn-row">
+        <button class="btn" id="btn-resume">RESUME</button>
+        <button class="btn alt" id="btn-restart-p">RETRY</button>
+        <button class="btn alt" id="btn-menu-p">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="s-complete">
+    <div class="card">
+      <h1 style="color:#39D98A;">LEVEL CLEARED</h1>
+      <div class="sub" id="c-name">TIMBER ENTRY</div>
+      <div class="stars" id="c-stars" style="font-size:26px;margin-bottom:6px;">★★★</div>
+      <div class="stat-grid">
+        <div class="stat-box"><b id="c-score">0</b><small>SCORE</small></div>
+        <div class="stat-box"><b id="c-min">0</b><small>MINERALS</small></div>
+        <div class="stat-box"><b id="c-lives">3</b><small>LIVES</small></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-next">NEXT LEVEL</button>
+        <button class="btn alt" id="btn-retry-c">RETRY</button>
+        <button class="btn alt" id="btn-menu-c">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="s-gameover">
+    <div class="card" style="border-color:#FF3B47;">
+      <h1 style="color:#FF3B47;">CAVE-IN!</h1>
+      <div class="sub" id="go-reason">OUT OF LIVES</div>
+      <div class="stat-grid">
+        <div class="stat-box"><b id="go-score">0</b><small>SCORE</small></div>
+        <div class="stat-box"><b id="go-best">0</b><small>BEST</small></div>
+        <div class="stat-box"><b id="go-min">0</b><small>MINERALS</small></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-retry-go">RETRY</button>
+        <button class="btn alt" id="btn-menu-go">MENU</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- SINGLE CONFIG OBJECT FOR ALL 5 LEVELS ---
+  const LEVELS = [
+    {
+      id: 1, name: 'Timber Entry', nodes: 2, speed: 0.42, maxSpeed: 0.56,
+      bandMin: 95, bandMax: 125, gaugeMin: 60, gaugeMax: 155, temp: 121,
+      sterilizeTime: 3.2, tremorInterval: 0, drift: 0, slippery: false,
+      fallingRocks: false, limitedLight: false, barrierCycle: 3.2,
+      wallColor: '#2a1f1a', accent: '#C8743A', tutorial: true
+    },
+    {
+      id: 2, name: 'Copper Seam', nodes: 4, speed: 0.48, maxSpeed: 0.65,
+      bandMin: 100, bandMax: 120, gaugeMin: 65, gaugeMax: 150, temp: 121,
+      sterilizeTime: 3.5, tremorInterval: 7.5, drift: 2, slippery: false,
+      fallingRocks: false, limitedLight: false, barrierCycle: 2.7,
+      wallColor: '#362116', accent: '#C8743A', tutorial: false
+    },
+    {
+      id: 3, name: 'Flooded Quartz Cavern', nodes: 4, speed: 0.53, maxSpeed: 0.72,
+      bandMin: 100, bandMax: 120, gaugeMin: 65, gaugeMax: 150, temp: 121,
+      sterilizeTime: 3.8, tremorInterval: 8.5, drift: 7, slippery: true,
+      fallingRocks: false, limitedLight: false, barrierCycle: 2.1,
+      wallColor: '#1a2736', accent: '#D9ECFF', tutorial: false
+    },
+    {
+      id: 4, name: 'Collapsing Iron Drift', nodes: 4, speed: 0.58, maxSpeed: 0.78,
+      bandMin: 105, bandMax: 118, gaugeMin: 70, gaugeMax: 145, temp: 125,
+      sterilizeTime: 3.8, tremorInterval: 6.2, drift: 6, slippery: false,
+      fallingRocks: true, limitedLight: true, barrierCycle: 2.0,
+      wallColor: '#261e1d', accent: '#FFB000', tutorial: false
+    },
+    {
+      id: 5, name: 'Cobalt Core Vault', nodes: 3, speed: 0.64, maxSpeed: 0.88,
+      bandMin: 200, bandMax: 215, gaugeMin: 165, gaugeMax: 245, temp: 134,
+      sterilizeTime: 4.0, tremorInterval: 4.8, drift: 9, slippery: true,
+      fallingRocks: true, limitedLight: false, barrierCycle: 1.7,
+      wallColor: '#111a30', accent: '#1F5FD1', tutorial: false, escapeLift: true
+    }
+  ];
+
+  // --- SAFE STORAGE ---
+  const SAVE_KEY = 'cobalt_rush_md3d_v1';
+  let save = { unlocked: 1, stars: {}, best: 0 };
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    if (s.unlocked) save.unlocked = s.unlocked;
+    if (s.stars) save.stars = s.stars;
+    if (s.best) save.best = s.best;
+  } catch (e) {}
+  const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+
+  // --- WEB AUDIO ---
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let actx = null, muted = false;
+  function initAudio() {
+    if (!actx && AudioCtx) actx = new AudioCtx();
+    if (actx && actx.state === 'suspended') actx.resume();
+  }
+  function tone(f, d, type = 'sine', v = 0.08, end = null) {
+    if (muted || !actx) return;
+    const now = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, now);
+    if (end) o.frequency.exponentialRampToValueAtTime(end, now + d);
+    g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
+    o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + d);
+  }
+  const sfx = {
+    lane: () => tone(240, 0.06, 'triangle', 0.06, 320),
+    jump: () => tone(210, 0.13, 'triangle', 0.08, 420),
+    mineral: () => { tone(587, 0.06, 'sine', 0.08); setTimeout(() => tone(880, 0.09, 'sine', 0.08), 50); },
+    hurt: () => tone(140, 0.25, 'sawtooth', 0.12, 55),
+    dock: () => { tone(190, 0.12, 'square', 0.06, 260); setTimeout(() => tone(380, 0.16, 'triangle', 0.08), 80); },
+    done: () => [440, 554, 659, 880].forEach((n, i) => setTimeout(() => tone(n, 0.2, 'triangle', 0.09), i * 80)),
+    tremor: () => tone(68, 0.42, 'sawtooth', 0.1, 42)
+  };
+
+  // --- CANVAS & PERSPECTIVE ---
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 960, H = 540;
+  const VP_X = W / 2, VP_Y = 148, FLOOR_Y = 472;
+
+  function project(lane, z, camTilt = 0) {
+    // z=0 near player, z=1 far horizon
+    const depth = Math.pow(1 - z, 1.4);
+    const y = VP_Y + (FLOOR_Y - VP_Y) * depth;
+    const roadHalf = 28 + (310 - 28) * depth;
+    const x = VP_X + (lane - 1) * (roadHalf * 0.66) + camTilt * (1 - depth) * 18;
+    const scale = 0.12 + 0.88 * depth;
+    return { x, y, scale, roadHalf };
+  }
+
+  // --- PARTICLE POOL ---
+  const POOL = Array.from({ length: 80 }, () => ({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, r: 2, c: '#fff' }));
+  function burst(x, y, c, n = 10) {
+    let made = 0;
+    for (let i = 0; i < POOL.length && made < n; i++) {
+      const p = POOL[i];
+      if (!p.active) {
+        const a = Math.random() * Math.PI * 2, sp = 50 + Math.random() * 140;
+        p.active = true; p.x = x; p.y = y; p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp;
+        p.life = 0.35 + Math.random() * 0.25; p.max = p.life; p.r = 2 + Math.random() * 3; p.c = c;
+        made++;
+      }
+    }
+  }
+
+  // --- STATE ---
+  let state = 'menu', cfg = LEVELS[0];
+  let lane = 1, visualLane = 1, camTilt = 0, shake = 0;
+  let jumpY = 0, jumpVy = 0, isJumping = false, slideTimer = 0, runCycle = 0;
+  let lives = 3, invuln = 0, stumbleTimer = 0, caveGap = 100;
+  let score = 0, minerals = 0, speed = 0.42, scroll = 0, nodesCleared = 0, distSinceNode = 0;
+  let shield = false, magnetTimer = 0, stabTimer = 0, doubleTimer = 0;
+  let docked = false, pressure = 110, pressVel = 0, sterilize = 0, overheat = 0;
+  let holdSteam = false, holdVent = false;
+  let barrierState = 2, barrierTimer = 0, spawnTimer = 0, tremorTimer = 0, tremorWarn = 0;
+  let items = [], time = 0, lastTs = 0, touchX = null, touchY = null;
+
+  const elHud = document.getElementById('hud');
+  const elCtrl = document.getElementById('controls');
+  const elGauge = document.getElementById('gaugePanel');
+  const elBanner = document.getElementById('banner');
+  const elMenu = document.getElementById('s-menu');
+  const elPause = document.getElementById('s-pause');
+  const elComplete = document.getElementById('s-complete');
+  const elGameover = document.getElementById('s-gameover');
+
+  function setOverlay(which) {
+    [elMenu, elPause, elComplete, elGameover].forEach((e) => e.classList.add('hidden'));
+    if (which) which.classList.remove('hidden');
+  }
+  function showBanner(t, danger = false) {
+    elBanner.textContent = t; elBanner.classList.toggle('danger', danger); elBanner.classList.remove('hidden');
+  }
+  function hideBanner() { elBanner.classList.add('hidden'); }
+
+  function renderLevels() {
+    const list = document.getElementById('level-list');
+    list.innerHTML = '';
+    LEVELS.forEach((lv) => {
+      const btn = document.createElement('button');
+      btn.className = 'lvl-btn';
+      const locked = lv.id > save.unlocked;
+      btn.disabled = locked;
+      const st = save.stars[lv.id] || 0;
+      btn.innerHTML = `<span>${lv.id}. ${lv.name} (${lv.bandMin}-${lv.bandMax} kPa)</span><span class="stars">${locked ? 'LOCKED' : '★'.repeat(st) + '☆'.repeat(3 - st)}</span>`;
+      btn.onclick = () => { initAudio(); startLevel(lv.id); };
+      list.appendChild(btn);
+    });
+  }
+
+  function startLevel(id) {
+    cfg = LEVELS[id - 1];
+    state = 'playing';
+    lane = 1; visualLane = 1; camTilt = 0; shake = 0;
+    jumpY = 0; jumpVy = 0; isJumping = false; slideTimer = 0;
+    lives = 3; invuln = 0; stumbleTimer = 0; caveGap = 100;
+    score = 0; minerals = 0; speed = cfg.speed; scroll = 0; nodesCleared = 0; distSinceNode = 0;
+    shield = false; magnetTimer = 0; stabTimer = 0; doubleTimer = 0;
+    docked = false; pressure = (cfg.bandMin + cfg.bandMax) / 2; pressVel = 0; sterilize = 0; overheat = 0;
+    holdSteam = false; holdVent = false;
+    barrierState = 2; barrierTimer = cfg.barrierCycle;
+    spawnTimer = 0.7; tremorTimer = cfg.tremorInterval || 999; tremorWarn = 0;
+    items = [];
+
+    setOverlay(null);
+    elHud.classList.remove('hidden'); elCtrl.classList.remove('hidden'); elGauge.classList.add('hidden');
+    if (cfg.tutorial) showBanner('←/→ Lanes • ↑ Jump • ↓ Slide • Dock at Autoclave');
+    else hideBanner();
+    updateHUD();
+  }
+
+  function updateHUD() {
+    document.getElementById('h-lvl').textContent = cfg.id;
+    document.getElementById('h-nodes').textContent = `${nodesCleared}/${cfg.nodes}`;
+    document.getElementById('h-score').textContent = Math.floor(score);
+    document.getElementById('h-min').textContent = minerals;
+    document.getElementById('h-cave').textContent = `${Math.round(caveGap)}%`;
+    document.getElementById('h-lives').textContent = '♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives));
+    const pu = document.getElementById('h-pu');
+    if (stabTimer > 0) { pu.classList.remove('hidden'); pu.textContent = `STAB ${Math.ceil(stabTimer)}s`; }
+    else if (magnetTimer > 0) { pu.classList.remove('hidden'); pu.textContent = `MAG ${Math.ceil(magnetTimer)}s`; }
+    else if (doubleTimer > 0) { pu.classList.remove('hidden'); pu.textContent = `2x ${Math.ceil(doubleTimer)}s`; }
+    else if (shield) { pu.classList.remove('hidden'); pu.textContent = 'SHIELD'; }
+    else pu.classList.add('hidden');
+  }
+
+  function moveLane(dir) {
+    if (state !== 'playing' || docked) return;
+    const next = Math.max(0, Math.min(2, lane + dir));
+    if (next !== lane) { lane = next; camTilt = dir * 1.4; sfx.lane(); }
+  }
+  function doJump() {
+    if (state !== 'playing' || docked || isJumping) return;
+    isJumping = true; slideTimer = 0; jumpVy = 540; sfx.jump();
+  }
+  function doSlide() {
+    if (state !== 'playing' || docked) return;
+    if (isJumping) jumpVy = -600;
+    slideTimer = 0.6;
+  }
+
+  function hurt(reason, minor = false) {
+    if (invuln > 0) return;
+    if (shield) {
+      shield = false; invuln = 1.0; shake = 6;
+      const p = project(visualLane, 0, camTilt);
+      burst(p.x, p.y - 40, '#00E5FF', 14);
+      sfx.mineral(); return;
+    }
+    if (minor && stumbleTimer <= 0) {
+      stumbleTimer = 5.0; caveGap = Math.max(0, caveGap - 28); invuln = 0.8; shake = 6; sfx.hurt();
+      if (caveGap <= 0) hurt('CAVE-IN CAUGHT YOU!');
+      return;
+    }
+    lives--; invuln = 1.3; shake = 10; stumbleTimer = 0; sfx.hurt();
+    const p = project(visualLane, 0, camTilt);
+    burst(p.x, p.y - 40, '#FF3B47', 16);
+    if (lives <= 0) {
+      state = 'gameover'; elGauge.classList.add('hidden');
+      const sc = Math.floor(score);
+      if (sc > save.best) { save.best = sc; persist(); }
+      document.getElementById('go-reason').textContent = reason;
+      document.getElementById('go-score').textContent = sc;
+      document.getElementById('go-best').textContent = save.best;
+      document.getElementById('go-min').textContent = minerals;
+      setOverlay(elGameover);
+    }
+    updateHUD();
+  }
+
+  function enterAutoclave() {
+    docked = true; pressure = (cfg.bandMin + cfg.bandMax) / 2 - 4;
+    pressVel = 0; sterilize = 0; overheat = 0;
+    elGauge.classList.remove('hidden'); sfx.dock();
+    if (cfg.tutorial) showBanner('Hold STEAM (Space) / VENT (V) inside GREEN band!');
+  }
+
+  function finishAutoclave() {
+    docked = false; elGauge.classList.add('hidden');
+    nodesCleared++; score += 250; caveGap = Math.min(100, caveGap + 20);
+    sfx.done();
+    items.push({ kind: 'barrier', z: 0.72, state: barrierState, passed: false });
+    if (nodesCleared >= cfg.nodes) {
+      if (cfg.escapeLift) { items.push({ kind: 'lift', z: 0.95 }); showBanner('ESCAPE LIFT AHEAD!'); }
+      else levelComplete();
+    }
+    updateHUD();
+  }
+
+  function levelComplete() {
+    state = 'complete';
+    const sc = Math.floor(score);
+    if (sc > save.best) save.best = sc;
+    const stars = lives === 3 ? 3 : lives === 2 ? 2 : 1;
+    save.stars[cfg.id] = Math.max(save.stars[cfg.id] || 0, stars);
+    if (cfg.id >= save.unlocked && cfg.id < LEVELS.length) save.unlocked = cfg.id + 1;
+    persist();
+    document.getElementById('c-name').textContent = cfg.name.toUpperCase();
+    document.getElementById('c-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    document.getElementById('c-score').textContent = sc;
+    document.getElementById('c-min').textContent = minerals;
+    document.getElementById('c-lives').textContent = lives;
+    document.getElementById('btn-next').style.display = cfg.id < LEVELS.length ? 'inline-block' : 'none';
+    setOverlay(elComplete); sfx.done();
+  }
+
+  function spawnRow() {
+    const safeLane = Math.floor(Math.random() * 3);
+    const hazLane = [0, 1, 2].filter((l) => l !== safeLane)[Math.floor(Math.random() * 2)];
+    const hTypes = ['cart', 'rock', 'pit', 'beam', 'steam'];
+    items.push({ kind: 'hazard', sub: hTypes[Math.floor(Math.random() * hTypes.length)], lane: hazLane, z: 1.0, hit: false });
+
+    const r = Math.random();
+    if (r < 0.14) {
+      const pTypes = ['shield', 'magnet', 'stab', 'double'];
+      items.push({ kind: 'powerup', sub: pTypes[Math.floor(Math.random() * pTypes.length)], lane: safeLane, z: 1.0, hit: false });
+    } else {
+      const mTypes = [
+        { name: 'copper', c: '#C8743A', pts: 15 },
+        { name: 'quartz', c: '#D9ECFF', pts: 20 },
+        { name: 'gold', c: '#FFC83D', pts: 40 },
+        { name: 'cobalt', c: '#1F5FD1', pts: 30 }
+      ];
+      const mt = mTypes[Math.floor(Math.random() * mTypes.length)];
+      for (let i = 0; i < 3; i++) {
+        items.push({ kind: 'mineral', ...mt, lane: safeLane, z: 1.0 + i * 0.055, hit: false });
+      }
+    }
+  }
+
+  function update(dt) {
+    time += dt;
+    if (invuln > 0) invuln -= dt;
+    if (stumbleTimer > 0) stumbleTimer -= dt;
+    if (slideTimer > 0) slideTimer -= dt;
+    if (magnetTimer > 0) magnetTimer -= dt;
+    if (stabTimer > 0) stabTimer -= dt;
+    if (doubleTimer > 0) doubleTimer -= dt;
+    if (shake > 0) shake = Math.max(0, shake - dt * 20);
+    camTilt *= Math.pow(0.02, dt);
+    const lerpRate = cfg.slippery ? 6.5 : 14;
+    visualLane += (lane - visualLane) * Math.min(1, dt * lerpRate);
+
+    for (const p of POOL) {
+      if (!p.active) continue;
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.life <= 0) p.active = false;
+    }
+
+    barrierTimer -= dt;
+    if (barrierTimer <= 0) {
+      barrierTimer = cfg.barrierCycle;
+      barrierState = (barrierState + 2) % 3;
+      items.forEach((i) => { if (i.kind === 'barrier' && !i.passed) i.state = barrierState; });
+    }
+
+    if (docked) {
+      const accel = (holdSteam ? 44 : 0) + (holdVent ? -44 : 0);
+      const drift = cfg.drift ? Math.sin(time * 2.1) * cfg.drift : 0;
+      if (stabTimer > 0) {
+        const mid = (cfg.bandMin + cfg.bandMax) / 2;
+        pressure += (mid - pressure) * Math.min(1, dt * 6);
+        pressVel = 0;
+      } else {
+        pressVel += accel * dt; pressVel *= Math.pow(0.08, dt);
+        pressure = Math.max(cfg.gaugeMin, Math.min(cfg.gaugeMax, pressure + (pressVel + drift) * dt));
+      }
+      const inBand = pressure >= cfg.bandMin && pressure <= cfg.bandMax;
+      if (inBand) {
+        sterilize += dt / cfg.sterilizeTime; score += dt * 35; overheat = Math.max(0, overheat - dt * 1.5);
+        document.getElementById('g-warn').textContent = '';
+      } else if (pressure > cfg.bandMax) {
+        overheat += dt;
+        document.getElementById('g-warn').textContent = `OVERPRESSURE ${(1 - overheat).toFixed(1)}s`;
+        if (overheat >= 1.0) { overheat = 0; hurt('TRAY SPOILED!'); pressure = (cfg.bandMin + cfg.bandMax) / 2; }
+      } else {
+        overheat = Math.max(0, overheat - dt);
+        document.getElementById('g-warn').textContent = 'LOW PRESSURE';
+      }
+      const range = cfg.gaugeMax - cfg.gaugeMin;
+      document.getElementById('g-kpa').textContent = Math.round(pressure);
+      document.getElementById('g-temp').textContent = `${cfg.temp}°C`;
+      document.getElementById('g-safe').style.bottom = `${((cfg.bandMin - cfg.gaugeMin) / range) * 100}%`;
+      document.getElementById('g-safe').style.height = `${((cfg.bandMax - cfg.bandMin) / range) * 100}%`;
+      document.getElementById('g-needle').style.bottom = `${((pressure - cfg.gaugeMin) / range) * 100}%`;
+      document.getElementById('g-fill').style.width = `${Math.min(100, sterilize * 100)}%`;
+      if (sterilize >= 1) finishAutoclave();
+      updateHUD();
+      return;
+    }
+
+    // Wait at red barrier while cave-in advances
+    const waitRed = items.some((it) => it.kind === 'barrier' && !it.passed && it.state === 0 && it.z > 0.04 && it.z < 0.16);
+    if (waitRed) {
+      caveGap = Math.max(0, caveGap - dt * 12);
+      if (caveGap <= 0) { hurt('CAVE-IN!'); return; }
+    } else {
+      caveGap = Math.min(100, caveGap + dt * 3.5);
+    }
+
+    const effSpeed = waitRed ? 0 : speed;
+    scroll = (scroll + effSpeed * dt * 2.4) % 1;
+    distSinceNode += effSpeed * dt;
+    speed = Math.min(cfg.maxSpeed, speed + dt * 0.008);
+    score += effSpeed * dt * 45 * (doubleTimer > 0 ? 2 : 1);
+    runCycle += dt * (8 + effSpeed * 12);
+
+    if (isJumping) {
+      jumpY += jumpVy * dt; jumpVy -= 1550 * dt;
+      if (jumpY <= 0) { jumpY = 0; isJumping = false; jumpVy = 0; }
+    }
+
+    if (cfg.tremorInterval > 0 && !waitRed) {
+      tremorTimer -= dt;
+      if (tremorTimer <= 1.0 && tremorWarn <= 0) { tremorWarn = 1.0; showBanner('⚠ MAGNETIC TREMOR!', true); sfx.tremor(); }
+      if (tremorWarn > 0) { tremorWarn -= dt; shake = Math.max(shake, 4); }
+      if (tremorTimer <= 0) {
+        tremorTimer = cfg.tremorInterval; tremorWarn = 0; hideBanner();
+        moveLane(Math.random() < 0.5 ? -1 : 1); shake = 8;
+      }
+    }
+
+    if (!waitRed && nodesCleared < cfg.nodes) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) { spawnRow(); spawnTimer = Math.max(0.95, 1.55 - cfg.id * 0.1); }
+      if (distSinceNode >= 3.2 && !items.some((i) => i.kind === 'node')) {
+        distSinceNode = 0;
+        items.push({ kind: 'node', lane: Math.floor(Math.random() * 3), z: 1.0, used: false });
+      }
+    }
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.z -= effSpeed * dt;
+      if (it.z < -0.12) { items.splice(i, 1); continue; }
+
+      if (it.kind === 'mineral' && !it.hit) {
+        if (magnetTimer > 0 && it.z < 0.35) it.lane = lane;
+        if (it.z > -0.04 && it.z < 0.08 && Math.abs(visualLane - it.lane) < 0.5) {
+          it.hit = true; items.splice(i, 1);
+          minerals++; score += it.pts * (doubleTimer > 0 ? 2 : 1); sfx.mineral();
+          const p = project(visualLane, 0, camTilt); burst(p.x, p.y - 36, it.c, 8);
+        }
+      } else if (it.kind === 'powerup' && !it.hit) {
+        if (it.z > -0.04 && it.z < 0.08 && Math.abs(visualLane - it.lane) < 0.5) {
+          it.hit = true; items.splice(i, 1);
+          if (it.sub === 'shield') shield = true;
+          else if (it.sub === 'magnet') magnetTimer = 6;
+          else if (it.sub === 'stab') stabTimer = 5;
+          else if (it.sub === 'double') doubleTimer = 6;
+          score += 80; sfx.mineral();
+        }
+      } else if (it.kind === 'hazard' && !it.hit) {
+        if (it.z > -0.03 && it.z < 0.06 && Math.abs(visualLane - it.lane) < 0.42) {
+          const dodged = (it.sub === 'pit' && jumpY > 45) || (it.sub === 'rock' && jumpY > 45) || (it.sub === 'beam' && slideTimer > 0);
+          if (!dodged) { it.hit = true; hurt('CRASH!', it.sub === 'steam'); }
+        }
+      } else if (it.kind === 'node' && !it.used) {
+        if (it.z > -0.04 && it.z < 0.08 && Math.abs(visualLane - it.lane) < 0.55) {
+          it.used = true; enterAutoclave();
+        }
+      } else if (it.kind === 'barrier' && !it.passed) {
+        if (it.z <= 0.03) {
+          it.passed = true;
+          if (it.state === 0) hurt('CLOSED BARRIER!');
+          else if (it.state === 2) { score += 150; sfx.mineral(); }
+        }
+      } else if (it.kind === 'lift') {
+        if (it.z <= 0.05) { levelComplete(); return; }
+      }
+    }
+    updateHUD();
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
+
+    // Rock cavern background
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0d0908'); bg.addColorStop(0.32, cfg.wallColor); bg.addColorStop(1, '#17110F');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Distance fog glow at vanishing point
+    const fog = ctx.createRadialGradient(VP_X, VP_Y, 10, VP_X, VP_Y, 210);
+    fog.addColorStop(0, 'rgba(255,210,122,0.38)'); fog.addColorStop(1, 'rgba(23,17,15,0)');
+    ctx.fillStyle = fog; ctx.fillRect(0, 0, W, 360);
+
+    // Timber arches (far to near)
+    for (let i = 0; i < 6; i++) {
+      const z = (i / 6 + scroll * 0.16) % 1;
+      const pL = project(0, z, camTilt), pR = project(2, z, camTilt);
+      const s = pL.scale;
+      ctx.strokeStyle = cfg.id === 1 ? '#4e3522' : '#334155';
+      ctx.lineWidth = Math.max(2, 12 * s);
+      ctx.beginPath();
+      ctx.moveTo(pL.x - 50 * s, pL.y);
+      ctx.lineTo(pL.x - 50 * s, pL.y - 210 * s);
+      ctx.lineTo(pR.x + 50 * s, pR.y - 210 * s);
+      ctx.lineTo(pR.x + 50 * s, pR.y);
+      ctx.stroke();
+      ctx.fillStyle = '#FFD27A';
+      ctx.beginPath(); ctx.arc(VP_X, pL.y - 205 * s, 4 * s, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Perspective 3-lane track
+    ctx.fillStyle = '#1b1817';
+    ctx.beginPath();
+    ctx.moveTo(VP_X - 28, VP_Y); ctx.lineTo(VP_X + 28, VP_Y);
+    ctx.lineTo(VP_X + 310, FLOOR_Y); ctx.lineTo(VP_X - 310, FLOOR_Y);
+    ctx.closePath(); ctx.fill();
+
+    ctx.strokeStyle = cfg.accent; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(VP_X - 28, VP_Y); ctx.lineTo(VP_X - 310, FLOOR_Y);
+    ctx.moveTo(VP_X + 28, VP_Y); ctx.lineTo(VP_X + 310, FLOOR_Y);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(217,236,255,0.32)'; ctx.lineWidth = 2;
+    [-0.33, 0.33].forEach((f) => {
+      ctx.beginPath(); ctx.moveTo(VP_X + 28 * f, VP_Y); ctx.lineTo(VP_X + 310 * f, FLOOR_Y); ctx.stroke();
+    });
+
+    // Depth-sorted items
+    const sorted = [...items].sort((a, b) => b.z - a.z);
+    for (const it of sorted) {
+      if (it.z > 1 || it.z < -0.08) continue;
+      const p = project(it.lane ?? 1, it.z, camTilt);
+      const s = p.scale;
+      if (it.kind === 'mineral') {
+        ctx.fillStyle = it.c;
+        ctx.beginPath(); ctx.arc(p.x, p.y - 22 * s, 12 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * s; ctx.stroke();
+      } else if (it.kind === 'powerup') {
+        ctx.fillStyle = '#39D98A';
+        ctx.beginPath(); ctx.arc(p.x, p.y - 24 * s, 15 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0b1020'; ctx.font = `bold ${Math.round(12 * s)}px sans-serif`; ctx.textAlign = 'center';
+        ctx.fillText(it.sub[0].toUpperCase(), p.x, p.y - 20 * s);
+      } else if (it.kind === 'hazard') {
+        if (it.sub === 'beam') {
+          ctx.fillStyle = '#FFB000'; ctx.fillRect(p.x - 42 * s, p.y - 84 * s, 84 * s, 32 * s);
+        } else if (it.sub === 'pit') {
+          ctx.fillStyle = '#060504'; ctx.fillRect(p.x - 36 * s, p.y - 8 * s, 72 * s, 18 * s);
+        } else if (it.sub === 'steam') {
+          ctx.fillStyle = 'rgba(217,236,255,0.55)'; ctx.beginPath(); ctx.arc(p.x, p.y - 22 * s, 26 * s, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = it.sub === 'cart' ? '#475569' : '#5c463b';
+          ctx.fillRect(p.x - 32 * s, p.y - 46 * s, 64 * s, 46 * s);
+        }
+      } else if (it.kind === 'node') {
+        ctx.fillStyle = '#1F5FD1'; ctx.fillRect(p.x - 42 * s, p.y - 78 * s, 84 * s, 78 * s);
+        ctx.strokeStyle = '#39D98A'; ctx.lineWidth = 3 * s; ctx.strokeRect(p.x - 42 * s, p.y - 78 * s, 84 * s, 78 * s);
+      } else if (it.kind === 'barrier') {
+        const col = it.state === 0 ? '#FF3B47' : it.state === 1 ? '#FFB000' : '#00E5FF';
+        const ic = it.state === 0 ? '✖' : it.state === 1 ? '!' : '↓';
+        ctx.fillStyle = col; ctx.globalAlpha = 0.78;
+        ctx.fillRect(VP_X - p.roadHalf, p.y - 90 * s, p.roadHalf * 2, 22 * s);
+        ctx.globalAlpha = 1; ctx.fillStyle = '#0b1020'; ctx.font = `bold ${Math.round(18 * s)}px sans-serif`; ctx.textAlign = 'center';
+        ctx.fillText(ic, VP_X, p.y - 73 * s);
+      } else if (it.kind === 'lift') {
+        ctx.fillStyle = '#39D98A'; ctx.fillRect(VP_X - p.roadHalf * 0.8, p.y - 110 * s, p.roadHalf * 1.6, 110 * s);
+      }
+    }
+
+    // Player miner (3rd-person back view)
+    const pp = project(visualLane, 0, camTilt);
+    if (invuln <= 0 || Math.floor(invuln * 14) % 2 === 0) {
+      ctx.save();
+      ctx.translate(pp.x, pp.y - jumpY);
+      const sl = slideTimer > 0;
+      const bob = !isJumping && !sl ? Math.abs(Math.sin(runCycle)) * -6 : 0;
+      ctx.translate(0, bob);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(0, jumpY, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
+      if (sl) {
+        ctx.fillStyle = '#1F5FD1'; ctx.fillRect(-24, -26, 48, 24);
+        ctx.fillStyle = '#FFD27A'; ctx.beginPath(); ctx.arc(0, -32, 12, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#1F5FD1'; ctx.fillRect(-16, -60, 32, 40);
+        ctx.fillStyle = '#e6eefc'; ctx.fillRect(-13, -52, 26, 22); // Tray backpack
+        ctx.fillStyle = '#39D98A'; ctx.fillRect(-9, -48, 18, 12);
+        ctx.fillStyle = '#FFD27A'; ctx.beginPath(); ctx.arc(0, -70, 14, 0, Math.PI * 2); ctx.fill();
+      }
+      if (shield) {
+        ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, -36, 42, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Limited headlamp darkness (Level 4)
+    if (cfg.limitedLight && state === 'playing') {
+      const dark = ctx.createRadialGradient(pp.x, pp.y - 60, 90, pp.x, pp.y - 60, 310);
+      dark.addColorStop(0, 'rgba(0,0,0,0)'); dark.addColorStop(1, 'rgba(10,7,6,0.82)');
+      ctx.fillStyle = dark; ctx.fillRect(0, 0, W, H);
+    }
+
+    // Particles
+    for (const p of POOL) {
+      if (!p.active) continue;
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.033, (ts - lastTs) / 1000 || 0.016);
+    lastTs = ts;
+    if (state === 'playing') update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // Controls
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLane(-1);
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') moveLane(1);
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); doJump(); }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); doSlide(); }
+    if (e.code === 'Space') { e.preventDefault(); holdSteam = true; }
+    if (e.code === 'KeyV') holdVent = true;
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (state === 'playing') { state = 'paused'; setOverlay(elPause); }
+      else if (state === 'paused') { state = 'playing'; setOverlay(null); }
+    }
+    if (e.code === 'KeyR' && state === 'playing') startLevel(cfg.id);
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') holdSteam = false;
+    if (e.code === 'KeyV') holdVent = false;
+  });
+
+  canvas.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; });
+  canvas.addEventListener('touchend', (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 25) moveLane(dx > 0 ? 1 : -1);
+    else if (Math.abs(dy) > 25) { if (dy < 0) doJump(); else doSlide(); }
+    touchX = null; touchY = null;
+  });
+
+  const bindHold = (id, fn) => {
+    const el = document.getElementById(id);
+    const on = (e) => { e.preventDefault(); initAudio(); fn(true); el.classList.add('active'); };
+    const off = () => { fn(false); el.classList.remove('active'); };
+    el.addEventListener('mousedown', on); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
+    el.addEventListener('touchstart', on); el.addEventListener('touchend', off);
+  };
+  document.getElementById('c-left').onclick = () => { initAudio(); moveLane(-1); };
+  document.getElementById('c-right').onclick = () => { initAudio(); moveLane(1); };
+  document.getElementById('c-jump').onclick = () => { initAudio(); doJump(); };
+  document.getElementById('c-slide').onclick = () => { initAudio(); doSlide(); };
+  bindHold('c-steam', (v) => { holdSteam = v; });
+  bindHold('c-vent', (v) => { holdVent = v; });
+
+  document.getElementById('btn-play').onclick = () => { initAudio(); startLevel(1); };
+  document.getElementById('btn-resume').onclick = () => { state = 'playing'; setOverlay(null); };
+  document.getElementById('btn-restart-p').onclick = () => startLevel(cfg.id);
+  document.getElementById('btn-retry-c').onclick = () => startLevel(cfg.id);
+  document.getElementById('btn-retry-go').onclick = () => startLevel(cfg.id);
+  document.getElementById('btn-next').onclick = () => startLevel(Math.min(LEVELS.length, cfg.id + 1));
+  const goMenu = () => {
+    state = 'menu'; elHud.classList.add('hidden'); elCtrl.classList.add('hidden'); elGauge.classList.add('hidden'); hideBanner();
+    renderLevels(); setOverlay(elMenu);
+  };
+  document.getElementById('btn-menu-p').onclick = goMenu;
+  document.getElementById('btn-menu-c').onclick = goMenu;
+  document.getElementById('btn-menu-go').onclick = goMenu;
+  document.getElementById('btn-pause').onclick = () => { if (state === 'playing') { state = 'paused'; setOverlay(elPause); } };
+  document.getElementById('btn-mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'OFF' : 'SFX'; };
+
+  renderLevels();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
