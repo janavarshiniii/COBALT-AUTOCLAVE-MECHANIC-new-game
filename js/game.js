@@ -18,6 +18,8 @@ class Game {
     this.completedLevels = JSON.parse(localStorage.getItem("cobalt-completed") || "[]");
     this.carryingCell = false;
     this.pressure = 46;
+    this.pipeRouteStep = 0;
+    this.chamberPressures = [48, 48, 48];
     this.settings = {
       audio: localStorage.getItem("cobalt-audio") !== "false",
       shake: localStorage.getItem("cobalt-shake") !== "false"
@@ -37,6 +39,10 @@ class Game {
     document.getElementById("btn-settings").addEventListener("click", () => this.openModal("screen-settings"));
     document.querySelectorAll("[data-close]").forEach((button) => {
       button.addEventListener("click", () => document.getElementById(button.dataset.close).classList.add("hidden"));
+    });
+    document.getElementById("btn-pipe-close").addEventListener("click", () => this.closePipePuzzle());
+    document.querySelectorAll(".pipe-node").forEach((button) => {
+      button.addEventListener("click", () => this.routePipe(button.dataset.pipe, button));
     });
     document.getElementById("btn-pause").addEventListener("click", () => this.pause());
     document.getElementById("btn-resume").addEventListener("click", () => this.resume());
@@ -124,7 +130,7 @@ class Game {
     const grid = document.getElementById("level-grid");
     const cards = [
       ["POWER CONDUIT", "Restore primary mine power and activate the relay.", "EASY", "#29d9f3", "#10283a"],
-      ["PRESSURE CHAMBER", "Open isolation valves and stabilize the boiler.", "MEDIUM", "#f29a3f", "#382819"],
+      ["PRESSURE CONTROL", "Route steam, repair leaks, and activate three chambers.", "MEDIUM", "#f29a3f", "#382819"],
       ["SEALED CHAMBERS", "Recover cobalt seals and unlock the processor.", "MEDIUM", "#36d399", "#12372f"],
       ["FLOODED DRIFT", "Bring both pumps online and lower the flood gate.", "HARD", "#38bdf8", "#102e44"],
       ["THE DEEP CORE", "Install coolant rods and stabilize the central reactor.", "HARD", "#ef6262", "#3a1c25"]
@@ -179,6 +185,44 @@ class Game {
     requestAnimationFrame((time) => this.loop(time, runId));
   }
 
+  closePipePuzzle() {
+    document.getElementById("screen-pipe-puzzle").classList.add("hidden");
+    if (!this.running) {
+      this.running = true;
+      this.lastTime = performance.now();
+      const runId = this.runId;
+      requestAnimationFrame((time) => this.loop(time, runId));
+    }
+  }
+
+  routePipe(name, button) {
+    if (this.level.id !== "pressure-facility") return;
+    const sequence = ["left", "center", "right"];
+    const feedback = document.getElementById("pipe-feedback");
+    if (name === sequence[this.pipeRouteStep]) {
+      button.classList.add("routed");
+      this.pipeRouteStep += 1;
+      if (this.pipeRouteStep === sequence.length) {
+        feedback.textContent = "NETWORK COMPLETE — steam routing is stable.";
+        feedback.className = "pipe-feedback success";
+        const objective = this.level.objectives.find((entry) => entry.id === "pipe-route");
+        if (objective) objective.count = objective.target;
+        const consoleItem = this.level.interactables.find((entry) => entry.id === "pipe-route");
+        if (consoleItem) consoleItem.active = true;
+        this.audio.success();
+        window.setTimeout(() => this.closePipePuzzle(), 600);
+      } else {
+        feedback.textContent = `Node ${this.pipeRouteStep + 1} ready. Route ${sequence[this.pipeRouteStep].toUpperCase()} next.`;
+      }
+    } else {
+      feedback.textContent = `Incorrect route. Start at LEFT and then proceed CENTER → RIGHT.`;
+      feedback.className = "pipe-feedback warning";
+      this.pipeRouteStep = 0;
+      document.querySelectorAll(".pipe-node").forEach((node) => node.classList.remove("routed"));
+      this.audio.damage();
+    }
+  }
+
   cloneLevel(level) {
     return JSON.parse(JSON.stringify(level));
   }
@@ -206,6 +250,11 @@ class Game {
     this.nearInteractable = null;
     this.carryingCell = false;
     this.pressure = 46;
+    this.pipeRouteStep = 0;
+    this.chamberPressures = [48, 48, 48];
+    document.querySelectorAll(".pipe-node").forEach((node) => node.classList.remove("routed"));
+    document.getElementById("pipe-feedback").textContent = "Route node 1 first.";
+    document.getElementById("pipe-feedback").className = "pipe-feedback";
     document.getElementById("home-screen").classList.add("hidden");
     document.getElementById("level-select-screen").classList.add("hidden");
     document.getElementById("screen-start").classList.add("hidden");
@@ -233,6 +282,7 @@ class Game {
     this.checkHazards();
     this.checkInteractable();
     this.updateLevelPressure(dt);
+    this.updatePressureFacility(dt);
     this.checkCompletion();
     this.renderer.render(this.level, this.player, this.levelTime, this.carryingCell);
     this.updateHUD();
@@ -292,6 +342,19 @@ class Game {
     this.pressure = Math.max(20, Math.min(96, this.pressure));
   }
 
+  updatePressureFacility(dt) {
+    if (this.level.id !== "pressure-facility") return;
+    for (let i = 0; i < 3; i++) {
+      const switchDone = this.objectiveDone(["switch-a", "switch-b", "switch-c"][i]);
+      const repairDone = this.objectiveDone(["repair-a", "repair-b", "repair-c"][i]);
+      const trayDone = this.objectiveDone(["tray-a", "tray-b", "tray-c"][i]);
+      if (switchDone && !repairDone) this.chamberPressures[i] += dt * (8 + i * 2);
+      else if (repairDone && !trayDone) this.chamberPressures[i] -= dt * 2;
+      else if (trayDone) this.chamberPressures[i] = 58;
+      this.chamberPressures[i] = Math.max(20, Math.min(96, this.chamberPressures[i]));
+    }
+  }
+
   checkInteractable() {
     this.nearInteractable = null;
     if (this.completed) return;
@@ -317,6 +380,23 @@ class Game {
 
   interact(item) {
     if (item.requires && !this.objectiveDone(item.requires)) return;
+
+    if (this.level.id === "pressure-facility") {
+      if (item.id === "pipe-route") {
+        document.getElementById("screen-pipe-puzzle").classList.remove("hidden");
+        this.running = false;
+        return;
+      }
+      if (item.id.startsWith("tray-")) {
+        const index = item.id.endsWith("a") ? 0 : item.id.endsWith("b") ? 1 : 2;
+        if (this.chamberPressures[index] < 42 || this.chamberPressures[index] > 72) {
+          this.integrity -= 10;
+          this.audio.damage();
+          return;
+        }
+        this.chamberPressures[index] = 58;
+      }
+    }
 
     if (this.level.id === "abandoned-mine") {
       if (item.id === "generator") {
@@ -407,11 +487,22 @@ class Game {
     document.getElementById("hud-current-objective").textContent =
       current ? (current.target > 1 ? `${current.label} (${current.count}/${current.target})` : current.label) : "Mission complete";
 
-    const pressure = this.level.id === "abandoned-mine"
-      ? this.pressure
-      : 34 + progress * 0.66;
+    let pressure = 34 + progress * 0.66;
+    if (this.level.id === "abandoned-mine") pressure = this.pressure;
+    if (this.level.id === "pressure-facility") {
+      pressure = Math.round(this.chamberPressures.reduce((sum, value) => sum + value, 0) / 3);
+    }
     document.getElementById("pressure-value").textContent = `${Math.round(pressure)}%`;
     document.getElementById("pressure-fill").style.width = `${pressure}%`;
+    const chamberGroup = document.getElementById("chamber-pressures");
+    if (this.level.id === "pressure-facility") {
+      chamberGroup.classList.remove("hidden");
+      this.chamberPressures.forEach((value, index) => {
+        document.getElementById(`chamber-pressure-${index + 1}`).style.width = `${value}%`;
+      });
+    } else {
+      chamberGroup.classList.add("hidden");
+    }
 
     const activeMachines = this.level.interactables.filter((item) => item.active).length;
     const machineStatus = document.getElementById("machine-status");

@@ -76,6 +76,11 @@
     <div id="pressure-hud" class="hud-panel pressure-hud hidden">
       <div class="pressure-head"><span>CORE PRESSURE</span><strong id="pressure-value">42%</strong></div>
       <div class="pressure-scale"><div id="pressure-fill"></div><i></i><i></i><i></i><i></i></div>
+      <div id="chamber-pressures" class="chamber-pressures hidden">
+        <div><span>C1</span><i><b id="chamber-pressure-1"></b></i></div>
+        <div><span>C2</span><i><b id="chamber-pressure-2"></b></i></div>
+        <div><span>C3</span><i><b id="chamber-pressure-3"></b></i></div>
+      </div>
     </div>
 
     <div id="machine-hud" class="hud-panel machine-hud hidden">
@@ -137,6 +142,23 @@
         <label class="setting-row"><span><strong>MASTER AUDIO</strong><small>Machine effects and feedback</small></span><input id="setting-audio" type="checkbox" checked /></label>
         <label class="setting-row"><span><strong>SCREEN SHAKE</strong><small>Impact and hazard feedback</small></span><input id="setting-shake" type="checkbox" checked /></label>
         <button class="primary-action compact" data-close="screen-settings"><span>APPLY</span><b>✓</b></button>
+      </div>
+    </section>
+
+    <section id="screen-pipe-puzzle" class="overlay-screen hidden">
+      <div class="modal-card pipe-card">
+        <button id="btn-pipe-close" class="modal-close">×</button>
+        <p class="eyebrow">NETWORK CONTROL NODE</p>
+        <h2 class="modal-title">ROUTE THE STEAM NETWORK</h2>
+        <p class="modal-desc">Turn each pipe so the steam follows: <strong>LEFT → CENTER → RIGHT</strong>.</p>
+        <div class="pipe-board">
+          <button class="pipe-node" data-pipe="left"><span>1</span><b>LEFT</b><i>TURN</i></button>
+          <div class="pipe-line"></div>
+          <button class="pipe-node" data-pipe="center"><span>2</span><b>CENTER</b><i>TURN</i></button>
+          <div class="pipe-line"></div>
+          <button class="pipe-node" data-pipe="right"><span>3</span><b>RIGHT</b><i>TURN</i></button>
+        </div>
+        <div id="pipe-feedback" class="pipe-feedback">Route node 1 first.</div>
       </div>
     </section>
 

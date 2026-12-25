@@ -36,29 +36,54 @@ const LEVELS = [
     hazards: [{ x: 690, y: 640, w: 90, h: 20, kind: "steam" }]
   },
   {
-    name: "PRESSURE CHAMBER",
+    id: "pressure-facility",
+    name: "THE PRESSURE CONTROL FACILITY",
     sector: "SECTOR 02",
-    subtitle: "Stabilize the sealed boiler",
+    subtitle: "Route steam and activate three processing chambers",
     accent: "#f58220",
-    sky: "#171729",
-    ground: "#35404a",
-    spawn: { x: 80, y: 620 },
+    sky: "#19172a",
+    ground: "#42444e",
+    spawn: { x: 70, y: 620 },
     objectives: [
-      { id: "valve-a", label: "Open pressure valve A", target: 1, count: 0 },
-      { id: "valve-b", label: "Open pressure valve B", target: 1, count: 0 },
-      { id: "boiler", label: "Engage boiler manifold", target: 1, count: 0 }
+      { id: "switch-a", label: "Activate Pressure Switch 1", target: 1, count: 0 },
+      { id: "switch-b", label: "Activate Pressure Switch 2", target: 1, count: 0 },
+      { id: "switch-c", label: "Activate Pressure Switch 3", target: 1, count: 0 },
+      { id: "pipe-route", label: "Complete the pipe-routing puzzle", target: 1, count: 0 },
+      { id: "repair-a", label: "Repair Leak A", target: 1, count: 0 },
+      { id: "repair-b", label: "Repair Leak B", target: 1, count: 0 },
+      { id: "repair-c", label: "Repair Leak C", target: 1, count: 0 },
+      { id: "tray-a", label: "Sterilize Chamber 1 tray", target: 1, count: 0 },
+      { id: "tray-b", label: "Sterilize Chamber 2 tray", target: 1, count: 0 },
+      { id: "tray-c", label: "Sterilize Chamber 3 tray", target: 1, count: 0 },
+      { id: "door", label: "Unlock the final security door", target: 1, count: 0 }
     ],
     platforms: [
-      [0, 660, 1280, 60], [160, 530, 180, 24], [440, 455, 210, 24],
-      [760, 540, 190, 24], [1040, 450, 240, 24]
+      [0, 660, 1280, 60],
+      [130, 540, 170, 24],
+      [390, 510, 180, 24],
+      [650, 540, 170, 24],
+      [890, 500, 180, 24],
+      [1080, 420, 200, 24]
     ],
     collectibles: [],
     interactables: [
-      { id: "valve-a", x: 260, y: 498, w: 44, h: 32, label: "Open valve A", active: false },
-      { id: "valve-b", x: 1048, y: 418, w: 44, h: 32, label: "Open valve B", active: false, requires: "valve-a" },
-      { id: "boiler", x: 1168, y: 418, w: 64, h: 32, label: "Engage manifold", active: false, requires: "valve-b" }
+      { id: "switch-a", x: 190, y: 508, w: 48, h: 32, label: "Activate Switch 1", active: false },
+      { id: "switch-b", x: 455, y: 478, w: 48, h: 32, label: "Activate Switch 2", active: false, requires: "switch-a" },
+      { id: "switch-c", x: 955, y: 468, w: 48, h: 32, label: "Activate Switch 3", active: false, requires: "switch-b" },
+      { id: "pipe-route", x: 705, y: 508, w: 62, h: 32, label: "Open pipe-routing console", active: false, requires: "switch-c" },
+      { id: "repair-a", x: 300, y: 628, w: 50, h: 32, label: "Repair Leak A", active: false, requires: "pipe-route" },
+      { id: "repair-b", x: 690, y: 628, w: 50, h: 32, label: "Repair Leak B", active: false, requires: "repair-a" },
+      { id: "repair-c", x: 1030, y: 628, w: 50, h: 32, label: "Repair Leak C", active: false, requires: "repair-b" },
+      { id: "tray-a", x: 250, y: 508, w: 70, h: 32, label: "Sterilize Tray 1", active: false, requires: "repair-c" },
+      { id: "tray-b", x: 620, y: 508, w: 70, h: 32, label: "Sterilize Tray 2", active: false, requires: "tray-a" },
+      { id: "tray-c", x: 1120, y: 388, w: 70, h: 32, label: "Sterilize Tray 3", active: false, requires: "tray-b" },
+      { id: "door", x: 1190, y: 388, w: 58, h: 32, label: "Unlock security door", active: false, requires: "tray-c" }
     ],
-    hazards: [{ x: 390, y: 640, w: 140, h: 20, kind: "steam" }, { x: 650, y: 640, w: 120, h: 20, kind: "steam" }]
+    hazards: [
+      { x: 340, y: 640, w: 110, h: 20, kind: "steam" },
+      { x: 580, y: 640, w: 110, h: 20, kind: "steam" },
+      { x: 970, y: 640, w: 120, h: 20, kind: "steam" }
+    ]
   },
   {
     name: "SEALED CHAMBERS",

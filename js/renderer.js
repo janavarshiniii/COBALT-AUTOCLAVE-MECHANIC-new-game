@@ -19,6 +19,7 @@ class Renderer {
 
     this.drawMine(ctx, level, time);
     if (level.id === "abandoned-mine") this.drawAbandonedMine(ctx, level, time);
+    if (level.id === "pressure-facility") this.drawPressureFacility(ctx, level, time);
     for (const platform of level.platforms) this.drawPlatform(ctx, platform, level);
     for (const hazard of level.hazards) this.drawHazard(ctx, hazard, time);
     for (const item of level.collectibles) if (!item.collected) this.drawCollectible(ctx, item, time, level.accent);
@@ -105,6 +106,63 @@ class Renderer {
       ctx.beginPath();
       ctx.ellipse(x, 210, 18, 8, 0, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  drawPressureFacility(ctx, level, time) {
+    ctx.save();
+    ctx.fillStyle = "#090b14";
+    ctx.fillRect(0, 130, 1280, 35);
+    ctx.fillStyle = "#26303a";
+    ctx.fillRect(0, 165, 1280, 12);
+
+    // Three oversized processing chambers
+    this.drawAutoclave(ctx, 250, 260, "#f29a3f", time, "CHAMBER 01");
+    this.drawAutoclave(ctx, 640, 240, "#29d9f3", time, "CHAMBER 02");
+    this.drawAutoclave(ctx, 1030, 260, "#36d399", time, "CHAMBER 03");
+
+    // Main orange steam manifolds
+    ctx.strokeStyle = "#5d5360";
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.moveTo(80, 210);
+    ctx.lineTo(250, 210);
+    ctx.lineTo(250, 260);
+    ctx.moveTo(250, 210);
+    ctx.lineTo(640, 210);
+    ctx.lineTo(640, 240);
+    ctx.moveTo(640, 210);
+    ctx.lineTo(1030, 210);
+    ctx.lineTo(1030, 260);
+    ctx.stroke();
+    ctx.strokeStyle = "#f29a3f";
+    ctx.lineWidth = 5;
+    ctx.setLineDash([18, 14]);
+    ctx.lineDashOffset = -time * 18;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Control bridges and side machinery
+    ctx.fillStyle = "#303d49";
+    ctx.fillRect(110, 470, 220, 18);
+    ctx.fillRect(500, 470, 280, 18);
+    ctx.fillRect(870, 470, 240, 18);
+    ctx.fillStyle = "#1b2835";
+    ctx.fillRect(110, 488, 220, 52);
+    ctx.fillRect(500, 488, 280, 52);
+    ctx.fillRect(870, 488, 240, 52);
+
+    // Visible leak points
+    for (const x of [390, 740, 980]) {
+      ctx.fillStyle = "rgba(220,238,255,.5)";
+      for (let i = 0; i < 3; i++) {
+        const puff = (time * 28 + i * 18) % 45;
+        ctx.beginPath();
+        ctx.arc(x + i * 8, 625 - puff, 5 + puff * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     ctx.restore();
