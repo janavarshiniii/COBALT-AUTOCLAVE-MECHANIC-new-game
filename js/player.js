@@ -9,7 +9,7 @@ class Player {
     this.vy = 0;
     this.walkSpeed = 290;
     this.runSpeed = 410;
-    this.jumpForce = -575;
+    this.jumpForce = -680;
     this.gravity = 1480;
 
     this.facing = 1; // 1 = right, -1 = left
