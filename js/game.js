@@ -22,6 +22,12 @@ class Game {
     this.chamberPressures = [48, 48, 48, 48];
     this.repairStep = 0;
     this.energyStep = 0;
+    this.checkpoint = null;
+    this.inventory = [];
+    this.footstepTimer = 0;
+    this.checkpoint = null;
+    this.inventory = [];
+    this.footstepTimer = 0;
     this.tremorPhase = 0;
     this.tremorActive = false;
     this.tremorTimer = 8;
@@ -64,6 +70,10 @@ class Game {
       document.getElementById("pause-menu").classList.add("hidden");
       this.startLevel(this.levelIndex);
     });
+    document.getElementById("btn-checkpoint").addEventListener("click", () => {
+      document.getElementById("pause-menu").classList.add("hidden");
+      this.restartCheckpoint();
+    });
     document.getElementById("btn-home").addEventListener("click", () => {
       this.running = false;
       this.runId += 1;
@@ -77,7 +87,7 @@ class Game {
     });
     document.getElementById("btn-retry-level").addEventListener("click", () => {
       document.getElementById("screen-gameover").classList.add("hidden");
-      this.startLevel(this.levelIndex);
+      this.restartCheckpoint();
     });
     document.getElementById("btn-restart").addEventListener("click", () => this.startLevel(this.levelIndex));
     document.getElementById("btn-play-again").addEventListener("click", () => {
@@ -224,6 +234,7 @@ class Game {
         const consoleItem = this.level.interactables.find((entry) => entry.id === "pipe-route");
         if (consoleItem) consoleItem.active = true;
         this.audio.success();
+        this.saveCheckpoint();
         window.setTimeout(() => this.closePipePuzzle(), 600);
       } else {
         feedback.textContent = `Node ${this.pipeRouteStep + 1} ready. Route ${sequence[this.pipeRouteStep].toUpperCase()} next.`;
@@ -252,6 +263,7 @@ class Game {
         const consoleItem = this.level.interactables.find((entry) => entry.id === "repair-puzzle");
         if (consoleItem) consoleItem.active = true;
         this.audio.success();
+        this.saveCheckpoint();
         window.setTimeout(() => this.closeRepairPuzzle(), 700);
       } else {
         feedback.textContent = `Connection ${this.repairStep + 1} ready: C${this.repairStep + 1}.`;
@@ -291,6 +303,7 @@ class Game {
         const consoleItem = this.level.interactables.find((entry) => entry.id === "energy-puzzle");
         if (consoleItem) consoleItem.active = true;
         this.audio.success();
+        this.saveCheckpoint();
         window.setTimeout(() => this.closeEnergyPuzzle(), 700);
       } else {
         feedback.textContent = `Node ${sequence[this.energyStep].toUpperCase()} is ready.`;
@@ -361,6 +374,7 @@ class Game {
     document.getElementById("pressure-hud").classList.remove("hidden");
     document.getElementById("machine-hud").classList.remove("hidden");
     document.getElementById("sector-map").classList.remove("hidden");
+    document.getElementById("inventory-hud").classList.remove("hidden");
     document.getElementById("hud-controls").classList.remove("hidden");
     this.updateHUD();
     this.lastTime = performance.now();
@@ -374,6 +388,11 @@ class Game {
     this.levelTime += dt;
     this.damageCooldown -= dt;
     this.player.update(dt, this.keys, this.level.platforms);
+    this.footstepTimer -= dt;
+    if (this.player.onGround && Math.abs(this.player.vx) > 20 && this.footstepTimer <= 0) {
+      this.audio.footstep();
+      this.footstepTimer = 0.32;
+    }
     this.checkCollectibles();
     this.checkHazards();
     this.checkMagneticObstacles();
@@ -398,6 +417,10 @@ class Game {
       const dy = this.player.y + this.player.h / 2 - item.y;
       if (Math.sqrt(dx * dx + dy * dy) < 38) {
         item.collected = true;
+        const itemType = item.type || (item.id?.includes("component") ? "repair-kit" :
+          item.id?.includes("power") ? "power-cell" :
+          item.id?.includes("kit") ? "repair-kit" : "stabilizer");
+        if (!this.inventory.includes(itemType)) this.inventory.push(itemType);
         if (this.level.id === "magnetic-ore" || this.level.id === "collapsed-plant") {
           const objective = this.level.objectives.find((entry) => entry.id === "components");
           if (objective) objective.count = Math.min(objective.target, objective.count + 1);
@@ -410,6 +433,7 @@ class Game {
           if (objective) objective.count = Math.min(objective.target, objective.count + 1);
         }
         this.audio.interact();
+        this.saveCheckpoint();
       }
     }
   }
@@ -520,6 +544,7 @@ class Game {
     if (!this.tremorActive && this.tremorTimer <= 3) {
       this.tremorActive = true;
       warning.classList.remove("hidden");
+      this.audio.warning();
     }
     if (this.tremorActive) {
       document.getElementById("tremor-countdown").textContent =
@@ -663,7 +688,54 @@ class Game {
     const objective = this.level.objectives.find((entry) => entry.id === item.id);
     if (objective) objective.count = objective.target;
     this.audio.success();
+    this.audio.machine();
     this.nearInteractable = null;
+    this.saveCheckpoint();
+  }
+
+  saveCheckpoint() {
+    if (!this.level || !this.player) return;
+    this.checkpoint = {
+      x: this.player.x,
+      y: this.player.y,
+      objectives: this.level.objectives.map((objective) => ({ id: objective.id, count: objective.count })),
+      interactables: this.level.interactables.map((item) => ({ id: item.id, active: item.active })),
+      collectibles: this.level.collectibles.map((item) => ({ id: item.id, collected: item.collected })),
+      pressure: this.pressure,
+      chamberPressures: [...this.chamberPressures],
+      inventory: [...this.inventory],
+      carryingCell: this.carryingCell
+    };
+  }
+
+  restartCheckpoint() {
+    if (!this.checkpoint) {
+      this.startLevel(this.levelIndex);
+      return;
+    }
+    this.player.x = this.checkpoint.x;
+    this.player.y = this.checkpoint.y;
+    this.pressure = this.checkpoint.pressure;
+    this.chamberPressures = [...this.checkpoint.chamberPressures];
+    this.inventory = [...this.checkpoint.inventory];
+    this.carryingCell = this.checkpoint.carryingCell;
+    for (const saved of this.checkpoint.objectives) {
+      const objective = this.level.objectives.find((entry) => entry.id === saved.id);
+      if (objective) objective.count = saved.count;
+    }
+    for (const saved of this.checkpoint.interactables) {
+      const item = this.level.interactables.find((entry) => entry.id === saved.id);
+      if (item) item.active = saved.active;
+    }
+    for (const saved of this.checkpoint.collectibles) {
+      const item = this.level.collectibles.find((entry) => entry.id === saved.id);
+      if (item) item.collected = saved.collected;
+    }
+    this.paused = false;
+    this.running = true;
+    this.lastTime = performance.now();
+    const runId = this.runId;
+    requestAnimationFrame((time) => this.loop(time, runId));
   }
 
   checkCompletion() {
@@ -671,6 +743,7 @@ class Game {
     if (this.level.objectives.every((objective) => objective.count >= objective.target)) {
       this.completed = true;
       this.running = false;
+      this.audio.complete();
       window.setTimeout(() => this.showComplete(), 500);
     }
   }
@@ -741,6 +814,17 @@ class Game {
     }
     document.getElementById("pressure-value").textContent = `${Math.round(pressure)}%`;
     document.getElementById("pressure-fill").style.width = `${pressure}%`;
+    const pressureState = document.getElementById("pressure-state");
+    if (pressure < 40) {
+      pressureState.textContent = "LOW";
+      pressureState.style.color = "var(--cyan)";
+    } else if (pressure > 72) {
+      pressureState.textContent = "HIGH";
+      pressureState.style.color = "var(--red)";
+    } else {
+      pressureState.textContent = "SAFE";
+      pressureState.style.color = "var(--emerald)";
+    }
     const chamberGroup = document.getElementById("chamber-pressures");
     if (this.level.id === "pressure-facility") {
       chamberGroup.classList.remove("hidden");
@@ -770,6 +854,11 @@ class Game {
     }).join("");
     document.getElementById("hud-integrity-fill").style.width = `${Math.max(0, this.integrity)}%`;
     document.getElementById("health-text").textContent = `${Math.max(0, Math.round(this.integrity))}%`;
+    const inventory = document.getElementById("inventory-items");
+    const labels = { "power-cell": "POWER CELL", "repair-kit": "REPAIR KIT", "stabilizer": "STABILIZER" };
+    inventory.innerHTML = this.inventory.length
+      ? this.inventory.map((item) => `<span title="${labels[item]}">${item === "power-cell" ? "⚡" : item === "repair-kit" ? "▣" : "◇"}</span>`).join("")
+      : `<small>EMPTY</small>`;
   }
 }
 

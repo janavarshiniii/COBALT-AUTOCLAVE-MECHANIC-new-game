@@ -112,9 +112,9 @@ const LEVELS = [
       [1120, 560, 160, 24]
     ],
     collectibles: [
-      { id: "component-a", x: 210, y: 515, collected: false },
-      { id: "component-b", x: 720, y: 515, collected: false },
-      { id: "component-c", x: 1000, y: 425, collected: false }
+      { id: "component-a", type: "stabilizer", x: 210, y: 515, collected: false },
+      { id: "component-b", type: "stabilizer", x: 720, y: 515, collected: false },
+      { id: "component-c", type: "stabilizer", x: 1000, y: 425, collected: false }
     ],
     interactables: [
       { id: "magnet", x: 470, y: 438, w: 76, h: 32, label: "Activate stabilizer", active: false, requires: "components" },
@@ -161,9 +161,9 @@ const LEVELS = [
       [1140, 390, 140, 24]
     ],
     collectibles: [
-      { id: "component-a", x: 205, y: 520, collected: false },
-      { id: "component-b", x: 760, y: 520, collected: false },
-      { id: "component-c", x: 1040, y: 440, collected: false }
+      { id: "component-a", type: "repair-kit", x: 205, y: 520, collected: false },
+      { id: "component-b", type: "repair-kit", x: 760, y: 520, collected: false },
+      { id: "component-c", type: "repair-kit", x: 1040, y: 440, collected: false }
     ],
     interactables: [
       { id: "pipe-a", x: 310, y: 533, w: 58, h: 32, label: "Repair Steam Pipe A", active: false, requires: "components" },

@@ -74,7 +74,7 @@
     </div>
 
     <div id="pressure-hud" class="hud-panel pressure-hud hidden">
-      <div class="pressure-head"><span>CORE PRESSURE</span><strong id="pressure-value">42%</strong></div>
+      <div class="pressure-head"><span>CORE PRESSURE</span><strong id="pressure-value">42%</strong><b id="pressure-state">SAFE</b></div>
       <div class="pressure-scale"><div id="pressure-fill"></div><i></i><i></i><i></i><i></i></div>
       <div id="chamber-pressures" class="chamber-pressures hidden">
         <div><span>C1</span><i><b id="chamber-pressure-1"></b></i></div>
@@ -87,6 +87,11 @@
     <div id="machine-hud" class="hud-panel machine-hud hidden">
       <div class="machine-head"><span>MACHINE STATUS</span><b id="machine-status">STANDBY</b></div>
       <div id="machine-lights" class="machine-lights"><i></i><i></i><i></i></div>
+    </div>
+
+    <div id="inventory-hud" class="hud-panel inventory-hud hidden">
+      <span>FIELD INVENTORY</span>
+      <div id="inventory-items" class="inventory-items"></div>
     </div>
 
     <div id="tremor-warning" class="tremor-warning hidden">
@@ -120,6 +125,7 @@
         <div class="menu-list">
           <button id="btn-resume" class="menu-button"><span>RESUME</span><b>→</b></button>
           <button id="btn-restart-level" class="menu-button"><span>RESTART LEVEL</span><b>↻</b></button>
+          <button id="btn-checkpoint" class="menu-button"><span>RESTART FROM CHECKPOINT</span><b>◆</b></button>
           <button id="btn-pause-how" class="menu-button"><span>HOW TO PLAY</span><b>?</b></button>
           <button id="btn-home" class="menu-button danger-menu"><span>RETURN TO HOME</span><b>⌂</b></button>
         </div>

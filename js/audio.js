@@ -41,6 +41,24 @@ class GameAudio {
     this.tone(95, 0.18, 0.05, "sawtooth");
   }
 
+  machine() {
+    this.tone(180, 0.22, 0.035, "square");
+    setTimeout(() => this.tone(240, 0.18, 0.025, "triangle"), 120);
+  }
+
+  warning() {
+    this.tone(280, 0.12, 0.04, "square");
+  }
+
+  footstep() {
+    this.tone(70, 0.035, 0.012, "triangle");
+  }
+
+  complete() {
+    [520, 660, 880].forEach((frequency, index) =>
+      setTimeout(() => this.tone(frequency, 0.18, 0.04, "sine"), index * 130));
+  }
+
   toggle() {
     this.muted = !this.muted;
     return this.muted;

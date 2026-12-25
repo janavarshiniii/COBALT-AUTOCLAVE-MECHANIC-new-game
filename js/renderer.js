@@ -434,6 +434,17 @@ class Renderer {
 
     ctx.fillStyle = "rgba(255,255,255,0.035)";
     ctx.fillRect(0, 132, 1280, 5);
+
+    ctx.save();
+    ctx.fillStyle = "rgba(220,210,180,0.22)";
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 193 + time * (4 + i % 3)) % 1280;
+      const y = 170 + ((i * 83 + Math.sin(time + i) * 12) % 470);
+      ctx.beginPath();
+      ctx.arc(x, y, 0.8 + (i % 3) * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   drawPlatform(ctx, p, level) {
@@ -494,6 +505,15 @@ class Renderer {
   drawInteractable(ctx, item, time, accent) {
     ctx.save();
     ctx.translate(item.x, item.y);
+    if (!item.active) {
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.35 + Math.sin(time * 4) * 0.18;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(item.w / 2, item.h / 2, 28 + Math.sin(time * 3) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     ctx.fillStyle = item.active ? "#10b981" : "#27384a";
     ctx.strokeStyle = item.active ? "#34d399" : accent;
     ctx.lineWidth = 3;
@@ -510,7 +530,8 @@ class Renderer {
 
   drawPlayer(ctx, player, time, carryingCell = false) {
     ctx.save();
-    ctx.translate(player.x + player.w / 2, player.y);
+    const idleBob = Math.abs(player.vx) < 20 ? Math.sin(time * 2) * 1.2 : 0;
+    ctx.translate(player.x + player.w / 2, player.y + idleBob);
     ctx.scale(player.facing, 1);
     ctx.shadowColor = "rgba(0,229,255,0.3)";
     ctx.shadowBlur = 10;
@@ -529,8 +550,9 @@ class Renderer {
     ctx.roundRect(-9, -5, 18, 10, 4);
     ctx.fill();
     ctx.fillStyle = "#cbd5e1";
-    ctx.fillRect(-13, 44, 9, 10);
-    ctx.fillRect(4, 44, 9, 10);
+    const walk = Math.abs(player.vx) > 20 && player.onGround ? Math.sin(time * 10) * 4 : 0;
+    ctx.fillRect(-13 + walk, 44, 9, 10);
+    ctx.fillRect(4 - walk, 44, 9, 10);
     if (carryingCell) {
       ctx.save();
       ctx.fillStyle = "#29d9f3";
