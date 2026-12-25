@@ -33,6 +33,11 @@
 
     <!-- Top-Right Status & Controls -->
     <div id="hud-top-right" class="hud-panel hidden">
+      <div class="lives-row" id="hud-lives" aria-label="Lives">
+        <span class="heart full">❤</span>
+        <span class="heart full">❤</span>
+        <span class="heart full">❤</span>
+      </div>
       <div class="status-row">
         <span class="status-label">SUIT INTEGRITY</span>
         <div class="integrity-bar-bg">
@@ -194,10 +199,24 @@
     <div id="screen-gameover" class="overlay-screen hidden">
       <div class="modal-card danger-card">
         <div class="title-eyebrow red-text">CRITICAL HAZARD ALERT</div>
-        <h2 class="modal-title">SUIT INTEGRITY COMPROMISED</h2>
-        <p class="modal-desc">Emergency evacuation triggered. Re-initialize sector systems to continue.</p>
+        <h2 class="modal-title">GAME OVER</h2>
+        <p class="modal-desc">All 3 lives lost. Re-deploy to retry this sector with fresh lives.</p>
+        <div class="stats-row">
+          <div class="stat-box">
+            <span class="stat-label">OBJECTIVES</span>
+            <span id="gameover-objectives" class="stat-value">0/0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span id="gameover-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">SECTOR</span>
+            <span id="gameover-sector" class="stat-value">01</span>
+          </div>
+        </div>
         <div class="btn-group">
-          <button id="btn-retry-level" class="btn-danger">RE-DEPLOY TO SECTOR</button>
+          <button id="btn-retry-level" class="btn-danger">RETRY LEVEL</button>
           <button id="btn-gameover-menu" class="btn-secondary">MAIN MENU</button>
         </div>
       </div>

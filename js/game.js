@@ -35,6 +35,8 @@ class Game {
     this.toastEl = document.getElementById('toast-banner');
     this.timerEl = document.getElementById('hud-timer');
     this.inventoryEl = document.getElementById('hud-inventory');
+    this.livesEl = document.getElementById('hud-lives');
+    this.wrapperEl = document.getElementById('game-wrapper');
 
     this.puzzleOverlay = document.getElementById('puzzle-overlay');
     this.puzzleCursorEl = document.getElementById('puzzle-cursor');
@@ -398,13 +400,34 @@ class Game {
 
     const intFill = document.getElementById('hud-integrity-fill');
     intFill.style.width = `${this.player.integrity}%`;
-    if (this.player.integrity < 35) {
+    if (this.player.lives <= 1) {
       intFill.style.background = 'linear-gradient(90deg, #dc2626, #ef4444)';
-    } else if (this.player.integrity < 65) {
+    } else if (this.player.lives === 2) {
       intFill.style.background = 'linear-gradient(90deg, #d97706, #f59e0b)';
     } else {
       intFill.style.background = 'linear-gradient(90deg, #10b981, #34d399)';
     }
+
+    // Update 3-Life Heart Icons
+    if (this.livesEl) {
+      const hearts = this.livesEl.querySelectorAll('.heart');
+      hearts.forEach((h, i) => {
+        if (i < this.player.lives) {
+          h.classList.add('full');
+          h.classList.remove('empty');
+        } else {
+          h.classList.remove('full');
+          h.classList.add('empty');
+        }
+      });
+    }
+  }
+
+  triggerDamageFlash() {
+    if (!this.wrapperEl) return;
+    this.wrapperEl.classList.remove('damage-flash');
+    void this.wrapperEl.offsetWidth;
+    this.wrapperEl.classList.add('damage-flash');
   }
 
   completeLevel() {
@@ -434,6 +457,17 @@ class Game {
   triggerGameOver() {
     this.state = 'gameover';
     this.promptEl.classList.add('hidden');
+    const nonLift = this.level.machines.filter((m) => m.type !== 'lift');
+    const doneMachines = nonLift.filter((m) => m.activated).length;
+    const doneOres = this.level.ores.filter((o) => o.collected).length;
+    const totalTasks = nonLift.length + this.level.ores.length;
+    const doneTasks = doneMachines + doneOres;
+    const doneCheckpoints = (this.level.checkpoints || []).filter((c) => c.active).length;
+    const score = doneOres * 150 + doneMachines * 300 + doneCheckpoints * 100;
+
+    document.getElementById('gameover-objectives').textContent = `${doneTasks}/${totalTasks}`;
+    document.getElementById('gameover-score').textContent = `${score}`;
+    document.getElementById('gameover-sector').textContent = `0${this.level.id}`;
     this.screenGameover.classList.remove('hidden');
   }
 
@@ -531,7 +565,16 @@ class Game {
         }
       }
 
+      const prevLives = this.player.lives;
       this.player.update(dt, this.keys, this.level);
+      if (this.player.lives < prevLives) {
+        this.triggerDamageFlash();
+        this.updateHUD();
+        if (this.player.lives <= 0) {
+          this.triggerGameOver();
+          return;
+        }
+      }
 
       const targetCamX = Math.max(
         0,
@@ -597,8 +640,9 @@ class Game {
           this.player.y + this.player.h > h.y
         ) {
           if (this.player.damage(34)) {
+            this.triggerDamageFlash();
             this.updateHUD();
-            if (this.player.integrity <= 0) {
+            if (this.player.lives <= 0) {
               this.triggerGameOver();
             }
           }

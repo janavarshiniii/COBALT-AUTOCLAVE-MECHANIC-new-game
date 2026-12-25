@@ -18,6 +18,8 @@ class Player {
     this.jumpBuffer = 0;
 
     this.integrity = 100;
+    this.maxLives = 3;
+    this.lives = 3;
     this.invulnTimer = 0;
     this.walkCycle = 0;
     this.idleCycle = 0;
@@ -97,9 +99,9 @@ class Player {
     this.y += this.vy * dt;
     this.resolveCollisions(level, 'y');
 
-    // Fall into pit -> respawn at checkpoint with damage
+    // Fall into pit -> respawn at checkpoint and lose 1 life
     if (this.y > 760) {
-      this.damage(25);
+      this.loseLife();
       this.x = this.respawnX;
       this.y = this.respawnY;
       this.vx = 0;
@@ -174,12 +176,17 @@ class Player {
     }
   }
 
-  damage(amount) {
-    if (this.invulnTimer > 0) return false;
-    this.integrity = Math.max(0, this.integrity - amount);
-    this.invulnTimer = 1.1;
+  loseLife() {
+    if (this.invulnTimer > 0 || this.lives <= 0) return false;
+    this.lives = Math.max(0, this.lives - 1);
+    this.integrity = Math.round((this.lives / this.maxLives) * 100);
+    this.invulnTimer = 1.6;
     window.soundManager.playHurt();
     return true;
+  }
+
+  damage(amount) {
+    return this.loseLife();
   }
 
   draw(ctx) {
