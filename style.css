@@ -698,3 +698,117 @@ kbd {
   0% { box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.85); }
   100% { box-shadow: inset 0 0 0 rgba(239, 68, 68, 0); }
 }
+
+/* Top Navigation Bar */
+.top-nav-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 48px;
+  background: rgba(6, 13, 24, 0.94);
+  border-bottom: 1px solid var(--metal-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  z-index: 40;
+  backdrop-filter: blur(8px);
+}
+
+.nav-left, .nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-btn {
+  background: rgba(24, 38, 58, 0.85);
+  color: var(--text-main);
+  border: 1px solid var(--metal-border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nav-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  transform: translateY(-1px);
+}
+
+.nav-level-badge {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--cyan);
+  background: rgba(0, 229, 255, 0.12);
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  padding: 4px 12px;
+  border-radius: 14px;
+}
+
+/* Push HUD panels below top navigation bar */
+#hud-top-left, #hud-top-right {
+  top: 62px !important;
+}
+
+.btn-orange {
+  padding: 12px 24px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #d97706, #f58220);
+  color: #fff;
+  box-shadow: 0 0 18px rgba(245, 130, 32, 0.35);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.btn-orange:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 26px rgba(245, 130, 32, 0.55);
+}
+
+/* Level select states */
+.level-card-btn.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+  border-color: #334155;
+}
+
+.level-card-btn.locked:hover {
+  transform: none;
+  background: rgba(20, 34, 54, 0.8);
+  border-color: #334155;
+}
+
+.level-card-btn.completed {
+  border-color: rgba(16, 185, 129, 0.65);
+}
+
+.badge-emerald {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--emerald);
+  border: 1px solid var(--emerald);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.badge-locked {
+  background: rgba(51, 65, 85, 0.45);
+  color: #94a3b8;
+  border: 1px solid #475569;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+}

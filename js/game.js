@@ -19,10 +19,45 @@ class Game {
     this.puzzleCursor = 0;
     this.puzzleDir = 1;
 
+    this.loadProgress();
     this.bindUI();
     this.bindInput();
     this.populateLevelSelect();
+    this.updateContinueButton();
     requestAnimationFrame((t) => this.loop(t));
+  }
+
+  loadProgress() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('cobalt_deep_core_save') || '{}');
+      this.unlockedLevel = typeof saved.unlockedLevel === 'number' ? saved.unlockedLevel : 0;
+      this.completedLevels = new Set(Array.isArray(saved.completedLevels) ? saved.completedLevels : []);
+    } catch {
+      this.unlockedLevel = 0;
+      this.completedLevels = new Set();
+    }
+  }
+
+  saveProgress() {
+    try {
+      localStorage.setItem(
+        'cobalt_deep_core_save',
+        JSON.stringify({
+          unlockedLevel: this.unlockedLevel,
+          completedLevels: Array.from(this.completedLevels)
+        })
+      );
+    } catch {}
+  }
+
+  updateContinueButton() {
+    const btn = document.getElementById('btn-continue-game');
+    if (!btn) return;
+    if (this.unlockedLevel > 0 || this.completedLevels.size > 0) {
+      btn.classList.remove('hidden');
+    } else {
+      btn.classList.add('hidden');
+    }
   }
 
   bindUI() {
@@ -55,7 +90,26 @@ class Game {
       this.startGame(0);
     });
 
+    document.getElementById('btn-continue-game').addEventListener('click', () => {
+      window.soundManager.init();
+      this.startGame(Math.min(this.unlockedLevel, this.levels.length - 1));
+    });
+
+    document.getElementById('nav-home').addEventListener('click', () => this.returnToMenu());
+    document.getElementById('nav-howto').addEventListener('click', () => {
+      if (this.state === 'playing') this.state = 'paused';
+      this.hideAllScreens();
+      this.screenHowto.classList.remove('hidden');
+    });
+    document.getElementById('nav-levels').addEventListener('click', () => {
+      if (this.state === 'playing') this.state = 'paused';
+      this.populateLevelSelect();
+      this.hideAllScreens();
+      this.screenLevels.classList.remove('hidden');
+    });
+
     document.getElementById('btn-open-levels').addEventListener('click', () => {
+      this.populateLevelSelect();
       this.screenStart.classList.add('hidden');
       this.screenLevels.classList.remove('hidden');
     });
@@ -116,20 +170,31 @@ class Game {
   populateLevelSelect() {
     const grid = document.getElementById('level-select-grid');
     grid.innerHTML = '';
+    const icons = ['⛏️', '❄️', '🧪', '🔥', '⚡'];
     this.levels.forEach((lvl, idx) => {
+      const unlocked = idx <= this.unlockedLevel;
+      const completed = this.completedLevels.has(idx);
       const btn = document.createElement('button');
-      btn.className = 'level-card-btn';
+      btn.className = `level-card-btn${unlocked ? '' : ' locked'}${completed ? ' completed' : ''}`;
+      btn.disabled = !unlocked;
+      const statusBadge = completed
+        ? '<span class="badge-emerald">✓ CLEARED</span>'
+        : unlocked
+          ? '<span class="badge-cyan">DEPLOY</span>'
+          : '<span class="badge-locked">🔒 LOCKED</span>';
       btn.innerHTML = `
         <div class="level-card-info">
-          <strong>${lvl.badge}: ${lvl.title}</strong>
-          <span>${lvl.story}</span>
+          <strong>${icons[idx] || '🏭'} ${lvl.badge}: ${lvl.title}</strong>
+          <span>Difficulty: ${lvl.difficulty} — ${lvl.story}</span>
         </div>
-        <span class="badge-cyan">DEPLOY</span>
+        ${statusBadge}
       `;
-      btn.addEventListener('click', () => {
-        window.soundManager.init();
-        this.startGame(idx);
-      });
+      if (unlocked) {
+        btn.addEventListener('click', () => {
+          window.soundManager.init();
+          this.startGame(idx);
+        });
+      }
       grid.appendChild(btn);
     });
   }
@@ -188,6 +253,7 @@ class Game {
     this.promptEl.classList.add('hidden');
     this.puzzleOverlay.classList.add('hidden');
     this.screenStart.classList.remove('hidden');
+    this.updateContinueButton();
   }
 
   hideAllScreens() {
@@ -219,6 +285,9 @@ class Game {
     this.levelTime = 0;
     this.timeRemaining = this.level.timeLimit || null;
     this.state = 'playing';
+
+    const navLvl = document.getElementById('nav-current-level');
+    if (navLvl) navLvl.textContent = `${this.level.badge} • ${this.level.title}`;
 
     if (this.timeRemaining !== null) {
       this.timerEl.classList.remove('hidden');
@@ -433,6 +502,12 @@ class Game {
   completeLevel() {
     window.soundManager.playLevelComplete();
     this.promptEl.classList.add('hidden');
+    this.completedLevels.add(this.currentLevelIdx);
+    if (this.currentLevelIdx + 1 > this.unlockedLevel) {
+      this.unlockedLevel = Math.min(this.levels.length - 1, this.currentLevelIdx + 1);
+    }
+    this.saveProgress();
+    this.updateContinueButton();
 
     if (this.currentLevelIdx >= this.levels.length - 1) {
       this.state = 'victory';

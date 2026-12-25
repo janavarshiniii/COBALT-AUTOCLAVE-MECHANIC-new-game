@@ -8,6 +8,25 @@
 </head>
 <body>
   <div id="game-wrapper">
+    <!-- Top Navigation Bar -->
+    <nav id="top-nav-bar" class="top-nav-bar">
+      <div class="nav-left">
+        <button id="nav-home" class="nav-btn">🏠 HOME</button>
+        <button id="nav-howto" class="nav-btn">❓ HOW TO PLAY</button>
+        <button id="nav-levels" class="nav-btn">🗺️ LEVELS</button>
+      </div>
+      <div class="nav-center">
+        <span id="nav-current-level" class="nav-level-badge">SECTOR 01</span>
+      </div>
+      <div class="nav-right">
+        <div class="lives-row" id="hud-lives" aria-label="Lives">
+          <span class="heart full">❤</span>
+          <span class="heart full">❤</span>
+          <span class="heart full">❤</span>
+        </div>
+      </div>
+    </nav>
+
     <canvas id="gameCanvas" width="1280" height="720"></canvas>
 
     <!-- Top-Left Mission HUD -->
@@ -33,11 +52,6 @@
 
     <!-- Top-Right Status & Controls -->
     <div id="hud-top-right" class="hud-panel hidden">
-      <div class="lives-row" id="hud-lives" aria-label="Lives">
-        <span class="heart full">❤</span>
-        <span class="heart full">❤</span>
-        <span class="heart full">❤</span>
-      </div>
       <div class="status-row">
         <span class="status-label">SUIT INTEGRITY</span>
         <div class="integrity-bar-bg">
@@ -106,8 +120,9 @@
           <div class="feature-item"><span class="dot red"></span><span>Atmospheric Core Hazards</span></div>
         </div>
         <div class="btn-group">
-          <button id="btn-start-game" class="btn-primary">INITIATE DESCENT</button>
-          <button id="btn-open-levels" class="btn-secondary">SELECT SECTOR</button>
+          <button id="btn-start-game" class="btn-primary">PLAY GAME</button>
+          <button id="btn-continue-game" class="btn-orange hidden">CONTINUE GAME</button>
+          <button id="btn-open-levels" class="btn-secondary">LEVELS</button>
           <button id="btn-open-howto" class="btn-secondary">HOW TO PLAY</button>
         </div>
       </div>
@@ -132,24 +147,32 @@
         <h2 class="modal-title">HOW TO PLAY</h2>
         <div class="howto-grid">
           <div class="howto-item">
-            <strong>Movement &amp; Controls</strong>
-            <p>Use <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> to walk, hold <kbd>Shift</kbd> to run, and <kbd>W</kbd>/<kbd>Space</kbd> to jump.</p>
+            <strong>Movement &amp; Jumping</strong>
+            <p>Use <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> to walk, hold <kbd>Shift</kbd> to run, and press <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> to jump.</p>
           </div>
           <div class="howto-item">
-            <strong>Flashlight &amp; Visibility</strong>
-            <p>Press <kbd>F</kbd> to toggle your helmet headlamp in dark underground caverns.</p>
+            <strong>Machine Interactions</strong>
+            <p>Approach glowing machines and press <kbd>E</kbd>. Timing puzzles require pressing <kbd>E</kbd> inside the green zone.</p>
           </div>
           <div class="howto-item">
-            <strong>Machine Puzzles</strong>
-            <p>Approach glowing cyan/orange machines and press <kbd>E</kbd>. Some machines require <strong>holding E</strong> or <strong>timing E</strong> in the green calibration zone.</p>
+            <strong>Keys &amp; Access Cards</strong>
+            <p>Collect glowing Power Keys and Access Cards to unlock generators, storage chambers, and core consoles.</p>
           </div>
           <div class="howto-item">
-            <strong>Mission Completion</strong>
-            <p>Collect all Cobalt Ore samples and activate all sector machines to unlock the Extraction Lift.</p>
+            <strong>Obstacles &amp; Three-Life System</strong>
+            <p>Avoid steam vents, plasma arcs, and pits. Every level starts with <strong>3 fresh hearts</strong>. Losing all 3 triggers Game Over.</p>
+          </div>
+          <div class="howto-item">
+            <strong>Completing Missions</strong>
+            <p>Collect all Cobalt Ore and activate all sector machines to unlock the Extraction Lift and progress to the next level.</p>
+          </div>
+          <div class="howto-item">
+            <strong>Flashlight &amp; Pause</strong>
+            <p>Press <kbd>F</kbd> to toggle your helmet flashlight, <kbd>R</kbd> to restart, and <kbd>Esc</kbd> to pause.</p>
           </div>
         </div>
         <div class="btn-group">
-          <button id="btn-howto-back" class="btn-primary">GOT IT</button>
+          <button id="btn-howto-back" class="btn-primary">BACK</button>
         </div>
       </div>
     </div>
