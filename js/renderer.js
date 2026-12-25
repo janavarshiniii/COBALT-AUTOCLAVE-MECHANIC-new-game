@@ -1,571 +1,379 @@
+// Modern 2D Illustrated Environment & Industrial Machinery Renderer
 class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
+    this.ctx = canvas.getContext('2d');
+    this.time = 0;
+
+    // Pre-generate ambient floating dust motes
+    this.dust = Array.from({ length: 65 }, () => ({
+      x: Math.random() * 2400,
+      y: Math.random() * 720,
+      r: 1 + Math.random() * 2.2,
+      speedY: -6 - Math.random() * 14,
+      alpha: 0.15 + Math.random() * 0.45
+    }));
   }
 
-  roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
+  update(dt) {
+    this.time += dt;
+    for (const d of this.dust) {
+      d.y += d.speedY * dt;
+      if (d.y < 0) {
+        d.y = 720;
+        d.x = Math.random() * 2400;
+      }
+    }
   }
 
-  render(level, player, time, carryingCell = false) {
+  render(level, player, cameraX) {
     const ctx = this.ctx;
-    const gradient = ctx.createLinearGradient(0, 0, 0, 720);
-    gradient.addColorStop(0, level.sky);
-    gradient.addColorStop(1, "#050912");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 1280, 720);
+    const W = this.canvas.width;
+    const H = this.canvas.height;
 
-    this.drawMine(ctx, level, time);
-    if (level.id === "abandoned-mine") this.drawAbandonedMine(ctx, level, time);
-    if (level.id === "pressure-facility") this.drawPressureFacility(ctx, level, time);
-    if (level.id === "magnetic-ore") this.drawMagneticCavern(ctx, level, time);
-    if (level.id === "collapsed-plant") this.drawCollapsedPlant(ctx, level, time);
-    if (level.id === "deep-core") this.drawDeepCore(ctx, level, time);
-    for (const platform of level.platforms) this.drawPlatform(ctx, platform, level);
-    for (const hazard of level.hazards) this.drawHazard(ctx, hazard, time);
-    for (const item of level.collectibles) if (!item.collected) this.drawCollectible(ctx, item, time, level.accent);
-    for (const item of level.interactables) this.drawInteractable(ctx, item, time, level.accent);
-    this.drawPlayer(ctx, player, time, carryingCell);
-  }
+    // 1. Deep Navy Underground Background Gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#040914');
+    bgGrad.addColorStop(0.5, '#071224');
+    bgGrad.addColorStop(1, '#0b192c');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
 
-  drawAbandonedMine(ctx, level, time) {
+    // 2. Parallax Layer 1: Distant Cavern Pillars & Cobalt Veins (0.2x)
     ctx.save();
-
-    // Rock face framing the abandoned facility
-    ctx.fillStyle = "#07101b";
-    ctx.beginPath();
-    ctx.moveTo(0, 150);
-    ctx.lineTo(85, 150);
-    ctx.lineTo(140, 210);
-    ctx.lineTo(140, 660);
-    ctx.lineTo(0, 660);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(1280, 150);
-    ctx.lineTo(1195, 150);
-    ctx.lineTo(1140, 210);
-    ctx.lineTo(1140, 660);
-    ctx.lineTo(1280, 660);
-    ctx.closePath();
-    ctx.fill();
-
-    // Conveyor and mining tunnel equipment
-    ctx.fillStyle = "#1a2a39";
-    ctx.fillRect(0, 590, 1280, 16);
-    ctx.fillStyle = "#52687a";
-    for (let x = 20; x < 1280; x += 64) {
-      ctx.beginPath();
-      ctx.arc(x, 598, 7, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = "#26394a";
-    ctx.fillRect(0, 606, 1280, 54);
-    ctx.fillStyle = "rgba(0,229,255,.12)";
-    ctx.fillRect(0, 604, 1280, 3);
-
-    // Twin autoclave chambers
-    this.drawAutoclave(ctx, 755, 322, "#f29a3f", time, "AUTOCLAVE 02");
-    this.drawAutoclave(ctx, 935, 322, "#29d9f3", time, "AUTOCLAVE 01");
-
-    // Industrial pipe network
-    ctx.strokeStyle = "#5a6d7d";
-    ctx.lineWidth = 12;
-    ctx.beginPath();
-    ctx.moveTo(170, 300);
-    ctx.lineTo(170, 390);
-    ctx.lineTo(430, 390);
-    ctx.lineTo(430, 250);
-    ctx.lineTo(1080, 250);
-    ctx.lineTo(1080, 410);
-    ctx.stroke();
-    ctx.strokeStyle = "#1e3141";
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(170, 300);
-    ctx.lineTo(170, 390);
-    ctx.lineTo(430, 390);
-    ctx.lineTo(430, 250);
-    ctx.lineTo(1080, 250);
-    ctx.lineTo(1080, 410);
-    ctx.stroke();
-
-    // Hanging work lights
-    for (const x of [310, 700, 1120]) {
-      ctx.strokeStyle = "#1a2a38";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(x, 145);
-      ctx.lineTo(x, 205);
-      ctx.stroke();
-      const glow = ctx.createRadialGradient(x, 210, 2, x, 210, 65);
-      glow.addColorStop(0, "rgba(255,205,120,.55)");
-      glow.addColorStop(1, "rgba(255,205,120,0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(x - 65, 145, 130, 130);
-      ctx.fillStyle = "#d7a85d";
-      ctx.beginPath();
-      ctx.ellipse(x, 210, 18, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
-  }
-
-  drawMagneticCavern(ctx, level, time) {
-    ctx.save();
-    ctx.fillStyle = "#090d18";
-    ctx.beginPath();
-    ctx.moveTo(0, 130);
-    ctx.lineTo(110, 180);
-    ctx.lineTo(180, 135);
-    ctx.lineTo(300, 190);
-    ctx.lineTo(430, 150);
-    ctx.lineTo(560, 180);
-    ctx.lineTo(720, 135);
-    ctx.lineTo(880, 180);
-    ctx.lineTo(1030, 145);
-    ctx.lineTo(1280, 180);
-    ctx.lineTo(1280, 0);
-    ctx.lineTo(0, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    // Cobalt crystal formations
-    for (const [x, y, s] of [[90, 350, 1], [330, 250, 1.2], [580, 340, .9], [860, 260, 1.1], [1160, 330, 1.3]]) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(s, s);
-      ctx.fillStyle = "#263da0";
-      ctx.strokeStyle = "#7d8cff";
-      ctx.shadowColor = "#6f7cff";
-      ctx.shadowBlur = 14;
-      ctx.beginPath();
-      ctx.moveTo(0, -45); ctx.lineTo(28, -5); ctx.lineTo(18, 42);
-      ctx.lineTo(-16, 42); ctx.lineTo(-28, -5); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-
-    // Magnetic control machine
-    ctx.fillStyle = "#263044";
-    ctx.strokeStyle = "#8b5cf6";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(430, 360, 120, 78, 12);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#8b5cf6";
-    ctx.globalAlpha = 0.35 + Math.sin(time * 3) * 0.12;
-    ctx.beginPath();
-    ctx.arc(490, 399, 30, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-
-    // Autoclave in the cavern
-    this.drawAutoclave(ctx, 1080, 300, "#8b5cf6", time, "MAGNETIC AUTOCLAVE");
-
-    // Predictable horizontal magnetic ore obstacles
-    for (const obstacle of level.movingObstacles) {
-      obstacle.x = obstacle.baseX + Math.sin(time * obstacle.speed) * obstacle.range;
-      ctx.save();
-      ctx.translate(obstacle.x, obstacle.y);
-      ctx.fillStyle = "#2e2a57";
-      ctx.strokeStyle = "#a78bfa";
-      ctx.lineWidth = 3;
-      ctx.shadowColor = "#8b5cf6";
-      ctx.shadowBlur = 18;
-      ctx.beginPath();
-      ctx.moveTo(-20, -8); ctx.lineTo(-8, -22); ctx.lineTo(15, -14);
-      ctx.lineTo(22, 8); ctx.lineTo(6, 21); ctx.lineTo(-18, 14); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  drawDeepCore(ctx, level, time) {
-    ctx.save();
-    ctx.fillStyle = "#090711";
-    ctx.fillRect(0, 145, 1280, 515);
-
-    // Massive cobalt-alloy central autoclave
-    const cx = 640;
-    const cy = 292;
-    ctx.fillStyle = "#2b2639";
-    ctx.strokeStyle = "#80647f";
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 176, 210, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#13101f";
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 138, 172, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    const coreGlow = ctx.createRadialGradient(cx, cy, 10, cx, cy, 145);
-    coreGlow.addColorStop(0, "rgba(255,255,255,.95)");
-    coreGlow.addColorStop(.12, "rgba(255,77,141,.9)");
-    coreGlow.addColorStop(.55, "rgba(166,72,255,.42)");
-    coreGlow.addColorStop(1, "rgba(166,72,255,0)");
-    ctx.fillStyle = coreGlow;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 145 + Math.sin(time * 3) * 6, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Rotating energy rings
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(time * 0.28);
-    ctx.strokeStyle = "#ff87b4";
-    ctx.lineWidth = 5;
-    ctx.setLineDash([24, 12]);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 168, 72, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.rotate(-time * 0.7);
-    ctx.strokeStyle = "#64e0ff";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 125, 125, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.translate(-cameraX * 0.2, 0);
+    this.drawParallaxCavern(ctx, level.width);
     ctx.restore();
 
-    ctx.fillStyle = "#dfeaf1";
-    ctx.font = "bold 12px Segoe UI";
-    ctx.textAlign = "center";
-    ctx.fillText("COBALT-ALLOY AUTOCLAVE", cx, cy + 205);
-
-    // Four chamber banks
-    for (const [x, y, accent] of [[350, 250, "#29d9f3"], [930, 250, "#36d399"], [350, 430, "#ffb44a"], [930, 430, "#a78bfa"]]) {
-      ctx.fillStyle = "#26303a";
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(x - 58, y - 72, 116, 144, 26);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = 0.25 + Math.sin(time * 2 + x) * 0.08;
-      ctx.fillRect(x - 42, y - 48, 84, 96);
-      ctx.globalAlpha = 1;
-    }
-
-    // Animated industrial pipes
-    ctx.strokeStyle = "#716678";
-    ctx.lineWidth = 14;
-    ctx.beginPath();
-    ctx.moveTo(80, 390); ctx.lineTo(350, 390); ctx.lineTo(350, 250);
-    ctx.moveTo(1200, 390); ctx.lineTo(930, 390); ctx.lineTo(930, 250);
-    ctx.moveTo(350, 430); ctx.lineTo(930, 430);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  drawCollapsedPlant(ctx, level, time) {
+    // 3. Parallax Layer 2: Background Industrial Pipes & Girders (0.45x)
     ctx.save();
-    ctx.fillStyle = "#17181d";
-    ctx.fillRect(0, 145, 1280, 460);
-
-    // Damaged steel framework
-    ctx.strokeStyle = "#5d6269";
-    ctx.lineWidth = 12;
-    for (const x of [90, 350, 620, 900, 1160]) {
-      ctx.beginPath();
-      ctx.moveTo(x, 145);
-      ctx.lineTo(x + (x % 2 ? 18 : -18), 650);
-      ctx.stroke();
-    }
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(70, 260); ctx.lineTo(430, 220); ctx.lineTo(430, 260);
-    ctx.moveTo(850, 210); ctx.lineTo(1220, 250); ctx.lineTo(1220, 290);
-    ctx.stroke();
-
-    // Interconnected autoclave network
-    this.drawAutoclave(ctx, 560, 280, "#ffb44a", time, "CHAMBER A");
-    this.drawAutoclave(ctx, 760, 280, "#ef6262", time, "CHAMBER B");
-    this.drawAutoclave(ctx, 960, 280, "#36d399", time, "CHAMBER C");
-
-    // Moving conveyor belt
-    const belt = level.conveyor;
-    ctx.fillStyle = "#242a31";
-    ctx.fillRect(belt.x, belt.y, belt.w, belt.h);
-    ctx.fillStyle = "#6d747c";
-    ctx.fillRect(belt.x, belt.y, belt.w, 5);
-    ctx.fillStyle = "#aab1b7";
-    for (let x = belt.x - (time * belt.speed % 44); x < belt.x + belt.w; x += 44) {
-      ctx.beginPath();
-      ctx.moveTo(x, belt.y + 8);
-      ctx.lineTo(x + 22, belt.y + 8);
-      ctx.lineTo(x + 16, belt.y + 16);
-      ctx.lineTo(x - 6, belt.y + 16);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Broken pipe and warning lights
-    ctx.strokeStyle = "#77736b";
-    ctx.lineWidth = 14;
-    ctx.beginPath();
-    ctx.moveTo(230, 390); ctx.lineTo(230, 330); ctx.lineTo(430, 330);
-    ctx.moveTo(800, 330); ctx.lineTo(800, 390); ctx.lineTo(1120, 390);
-    ctx.stroke();
-    ctx.fillStyle = "#ef6262";
-    for (const x of [230, 800, 1120]) {
-      ctx.globalAlpha = 0.6 + Math.sin(time * 5 + x) * 0.35;
-      ctx.beginPath(); ctx.arc(x, 390, 7, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+    ctx.translate(-cameraX * 0.45, 0);
+    this.drawBackgroundPipes(ctx, level.width);
     ctx.restore();
-  }
 
-  drawPressureFacility(ctx, level, time) {
+    // 4. World Space Layer (1.0x)
     ctx.save();
-    ctx.fillStyle = "#090b14";
-    ctx.fillRect(0, 130, 1280, 35);
-    ctx.fillStyle = "#26303a";
-    ctx.fillRect(0, 165, 1280, 12);
+    ctx.translate(-cameraX, 0);
 
-    // Three oversized processing chambers
-    this.drawAutoclave(ctx, 250, 260, "#f29a3f", time, "CHAMBER 01");
-    this.drawAutoclave(ctx, 640, 240, "#29d9f3", time, "CHAMBER 02");
-    this.drawAutoclave(ctx, 1030, 260, "#36d399", time, "CHAMBER 03");
+    // Decorative background machinery & warning lights
+    this.drawLevelDecor(ctx, level);
 
-    // Main orange steam manifolds
-    ctx.strokeStyle = "#5d5360";
-    ctx.lineWidth = 18;
-    ctx.beginPath();
-    ctx.moveTo(80, 210);
-    ctx.lineTo(250, 210);
-    ctx.lineTo(250, 260);
-    ctx.moveTo(250, 210);
-    ctx.lineTo(640, 210);
-    ctx.lineTo(640, 240);
-    ctx.moveTo(640, 210);
-    ctx.lineTo(1030, 210);
-    ctx.lineTo(1030, 260);
-    ctx.stroke();
-    ctx.strokeStyle = "#f29a3f";
-    ctx.lineWidth = 5;
-    ctx.setLineDash([18, 14]);
-    ctx.lineDashOffset = -time * 18;
-    ctx.stroke();
-    ctx.setLineDash([]);
+    // Platforms
+    for (const p of level.platforms) {
+      this.drawPlatform(ctx, p);
+    }
 
-    // Control bridges and side machinery
-    ctx.fillStyle = "#303d49";
-    ctx.fillRect(110, 470, 220, 18);
-    ctx.fillRect(500, 470, 280, 18);
-    ctx.fillRect(870, 470, 240, 18);
-    ctx.fillStyle = "#1b2835";
-    ctx.fillRect(110, 488, 220, 52);
-    ctx.fillRect(500, 488, 280, 52);
-    ctx.fillRect(870, 488, 240, 52);
+    // Conveyor Belts
+    for (const c of level.conveyors) {
+      this.drawConveyor(ctx, c);
+    }
 
-    // Visible leak points
-    for (const x of [390, 740, 980]) {
-      ctx.fillStyle = "rgba(220,238,255,.5)";
-      for (let i = 0; i < 3; i++) {
-        const puff = (time * 28 + i * 18) % 45;
-        ctx.beginPath();
-        ctx.arc(x + i * 8, 625 - puff, 5 + puff * 0.08, 0, Math.PI * 2);
-        ctx.fill();
+    // Barriers (Laser / Energy Gates)
+    for (const b of level.barriers) {
+      this.drawBarrier(ctx, b);
+    }
+
+    // Hazards (Steam vents / Plasma arcs)
+    for (const h of level.hazards) {
+      this.drawHazard(ctx, h);
+    }
+
+    // Interactive Machines (Relays, Autoclaves, Terminals, Exit Lift)
+    for (const m of level.machines) {
+      this.drawMachine(ctx, m);
+    }
+
+    // Collectible Cobalt Ore Nodes
+    for (const ore of level.ores) {
+      if (!ore.collected) {
+        this.drawCobaltOre(ctx, ore);
       }
     }
 
-    ctx.restore();
-  }
+    // Player Character
+    player.draw(ctx);
 
-  drawAutoclave(ctx, x, y, accent, time, label) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.fillStyle = "#263846";
-    ctx.strokeStyle = "#6e8292";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.roundRect(-62, 0, 124, 210, 38);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#152432";
-    ctx.beginPath();
-    ctx.roundRect(-48, 32, 96, 142, 26);
-    ctx.fill();
-    ctx.fillStyle = accent;
-    ctx.globalAlpha = 0.28 + Math.sin(time * 2) * 0.08;
-    ctx.fillRect(-40, 40, 80, 126);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = "#09111d";
-    ctx.fillRect(-30, 64, 60, 12);
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.arc(0, 18, 7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#cad6df";
-    ctx.font = "bold 10px Segoe UI";
-    ctx.textAlign = "center";
-    ctx.fillText(label, 0, 188);
-    ctx.restore();
-  }
-
-  drawMine(ctx, level, time) {
-    ctx.save();
-    ctx.globalAlpha = 0.24;
-    ctx.strokeStyle = level.accent;
-    ctx.lineWidth = 2;
-    for (let x = 40; x < 1280; x += 160) {
+    // Atmospheric Dust Motes
+    for (const d of this.dust) {
+      ctx.fillStyle = `rgba(0, 229, 255, ${d.alpha})`;
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x - 35, 150);
-      ctx.lineTo(x - 35, 660);
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // 5. Subtle Vignette for Atmospheric Depth
+    const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(2, 6, 14, 0.55)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  drawParallaxCavern(ctx, worldWidth) {
+    // Rock silhouettes
+    ctx.fillStyle = '#091526';
+    for (let x = 0; x < worldWidth; x += 260) {
+      ctx.beginPath();
+      ctx.moveTo(x, 720);
+      ctx.lineTo(x + 40, 140 + Math.sin(x) * 40);
+      ctx.lineTo(x + 130, 80 + Math.cos(x) * 30);
+      ctx.lineTo(x + 210, 180);
+      ctx.lineTo(x + 260, 720);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing Cobalt Vein in rock
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.14)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + 80, 220);
+      ctx.lineTo(x + 115, 310);
+      ctx.lineTo(x + 95, 420);
+      ctx.stroke();
+    }
+  }
+
+  drawBackgroundPipes(ctx, worldWidth) {
+    // Horizontal industrial pipelines
+    ctx.fillStyle = '#112034';
+    ctx.fillRect(0, 110, worldWidth, 16);
+    ctx.fillRect(0, 134, worldWidth, 10);
+
+    // Copper-orange pipe joints
+    ctx.fillStyle = '#7c3f16';
+    for (let x = 80; x < worldWidth; x += 220) {
+      ctx.fillRect(x, 106, 12, 24);
+      ctx.fillRect(x + 100, 131, 10, 16);
+
+      // Vertical support columns
+      ctx.fillStyle = '#0e1b2d';
+      ctx.fillRect(x + 40, 0, 24, 720);
+      ctx.fillStyle = '#7c3f16';
+    }
+  }
+
+  drawLevelDecor(ctx, level) {
+    // Overhead warning lights
+    for (let x = 180; x < level.width; x += 380) {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x - 14, 0, 28, 18);
+      const pulse = 0.5 + 0.5 * Math.sin(this.time * 4 + x);
+      ctx.fillStyle = `rgba(0, 229, 255, ${0.35 + pulse * 0.55})`;
+      ctx.beginPath();
+      ctx.arc(x, 22, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Light cone
+      const cone = ctx.createLinearGradient(x, 22, x, 240);
+      cone.addColorStop(0, `rgba(0, 229, 255, ${0.12 * pulse})`);
+      cone.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(x - 8, 22);
+      ctx.lineTo(x + 8, 22);
+      ctx.lineTo(x + 90, 240);
+      ctx.lineTo(x - 90, 240);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  drawPlatform(ctx, p) {
+    // Metallic grey body
+    const grad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+    grad.addColorStop(0, '#3a4a60');
+    grad.addColorStop(0.2, '#283546');
+    grad.addColorStop(1, '#182230');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 3);
+    ctx.fill();
+
+    // Top metallic trim
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(p.x, p.y, p.w, 4);
+
+    // Copper-orange industrial rivets / border
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+
+    ctx.fillStyle = '#f58220';
+    for (let rx = p.x + 12; rx < p.x + p.w - 8; rx += 36) {
+      ctx.beginPath();
+      ctx.arc(rx, p.y + 10, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawConveyor(ctx, c) {
+    // Belt base
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(c.x, c.y, c.w, c.h, 6);
+    ctx.fill();
+
+    // Copper-orange side rails
+    ctx.strokeStyle = '#f58220';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(c.x, c.y, c.w, c.h);
+
+    // Animated directional chevrons
+    const dir = c.speed > 0 ? 1 : -1;
+    const offset = ((this.time * Math.abs(c.speed)) % 24) * dir;
+    ctx.strokeStyle = '#00e5ff';
+    ctx.lineWidth = 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(c.x + 4, c.y + 2, c.w - 8, c.h - 4);
+    ctx.clip();
+
+    for (let x = c.x - 24; x < c.x + c.w + 24; x += 24) {
+      const cx = x + offset;
+      ctx.beginPath();
+      ctx.moveTo(cx - 5 * dir, c.y + 5);
+      ctx.lineTo(cx + 3 * dir, c.y + c.h / 2);
+      ctx.lineTo(cx - 5 * dir, c.y + c.h - 5);
       ctx.stroke();
     }
     ctx.restore();
-
-    ctx.fillStyle = "rgba(0,0,0,0.16)";
-    for (let i = 0; i < 15; i++) {
-      const x = (i * 97 + 35) % 1280;
-      const y = 170 + ((i * 63) % 420);
-      ctx.beginPath();
-      ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = "rgba(255,255,255,0.035)";
-    ctx.fillRect(0, 132, 1280, 5);
-
-    ctx.save();
-    ctx.fillStyle = "rgba(220,210,180,0.22)";
-    for (let i = 0; i < 26; i++) {
-      const x = (i * 193 + time * (4 + i % 3)) % 1280;
-      const y = 170 + ((i * 83 + Math.sin(time + i) * 12) % 470);
-      ctx.beginPath();
-      ctx.arc(x, y, 0.8 + (i % 3) * 0.35, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
   }
 
-  drawPlatform(ctx, p, level) {
-    const [x, y, w, h] = p;
-    const gradient = ctx.createLinearGradient(0, y, 0, y + h);
-    gradient.addColorStop(0, "#53667a");
-    gradient.addColorStop(0.16, level.ground);
-    gradient.addColorStop(1, "#151d28");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = "rgba(180,210,230,0.16)";
-    ctx.fillRect(x, y, w, 3);
-    ctx.strokeStyle = "rgba(0,0,0,0.45)";
+  drawBarrier(ctx, b) {
+    if (b.open) {
+      // Retracted emitter caps only
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(b.x, b.y, b.w, 6);
+      ctx.fillRect(b.x, b.y + b.h - 6, b.w, 6);
+      return;
+    }
+
+    // Active Red Energy Barrier
+    const pulse = 0.65 + 0.35 * Math.sin(this.time * 10);
+    ctx.fillStyle = `rgba(239, 68, 68, ${0.25 * pulse})`;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+
+    ctx.strokeStyle = `rgba(239, 68, 68, ${0.85 * pulse})`;
     ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, h);
-  }
-
-  drawHazard(ctx, hazard, time) {
-    const colors = {
-      steam: ["#94a3b8", "#dbeafe"],
-      lava: ["#dc2626", "#fb923c"],
-      water: ["#0369a1", "#38bdf8"]
-    };
-    const palette = colors[hazard.kind] || colors.steam;
-    ctx.save();
-    ctx.fillStyle = palette[0];
-    ctx.fillRect(hazard.x, hazard.y, hazard.w, hazard.h);
-    ctx.fillStyle = palette[1];
-    for (let x = hazard.x; x < hazard.x + hazard.w; x += 18) {
-      const rise = Math.sin(time * 5 + x * 0.05) * 5;
+    for (let ly = b.y + 10; ly < b.y + b.h - 6; ly += 14) {
       ctx.beginPath();
-      ctx.arc(x + 8, hazard.y - 8 - rise, 8, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(b.x + 2, ly);
+      ctx.lineTo(b.x + b.w - 2, ly);
+      ctx.stroke();
     }
-    ctx.restore();
+
+    // Emitter housings
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(b.x - 2, b.y, b.w + 4, 8);
+    ctx.fillRect(b.x - 2, b.y + b.h - 8, b.w + 4, 8);
   }
 
-  drawCollectible(ctx, item, time, accent) {
+  drawHazard(ctx, h) {
+    // Copper-orange hazard base plate
+    ctx.fillStyle = '#7c2d12';
+    ctx.fillRect(h.x, h.y + h.h - 8, h.w, 8);
+
+    // Pulsing red warning light
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 8);
+    ctx.fillStyle = `rgba(239, 68, 68, ${0.4 + pulse * 0.5})`;
+    ctx.fillRect(h.x + 4, h.y + 4, h.w - 8, h.h - 12);
+
+    // Plasma / Steam arc
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(h.x + 6, h.y + h.h - 8);
+    ctx.lineTo(h.x + h.w / 2, h.y + 6 + Math.sin(this.time * 20) * 4);
+    ctx.lineTo(h.x + h.w - 6, h.y + h.h - 8);
+    ctx.stroke();
+  }
+
+  drawMachine(ctx, m) {
+    const active = m.activated;
+    const accent = active ? '#10b981' : m.type === 'autoclave' ? '#f58220' : '#00e5ff';
+
     ctx.save();
-    ctx.translate(item.x, item.y + Math.sin(time * 3) * 6);
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = 18;
+    // Machine chassis
+    const grad = ctx.createLinearGradient(m.x, m.y, m.x, m.y + m.h);
+    grad.addColorStop(0, '#334155');
+    grad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(m.x, m.y, m.w, m.h, 6);
+    ctx.fill();
+
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    if (m.type === 'autoclave') {
+      // Autoclave pressure chamber window
+      ctx.fillStyle = '#09111e';
+      ctx.beginPath();
+      ctx.roundRect(m.x + 12, m.y + 14, m.w - 24, m.h - 32, 8);
+      ctx.fill();
+
+      // Glowing core inside autoclave
+      const glow = 0.6 + 0.4 * Math.sin(this.time * 5);
+      ctx.fillStyle = active
+        ? `rgba(16, 185, 129, ${0.55 * glow})`
+        : `rgba(245, 130, 32, ${0.5 * glow})`;
+      ctx.beginPath();
+      ctx.arc(m.x + m.w / 2, m.y + m.h / 2 - 2, 14, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (m.type === 'lift') {
+      // Extraction Lift
+      ctx.fillStyle = active ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.15)';
+      ctx.fillRect(m.x + 8, m.y + 8, m.w - 16, m.h - 16);
+      ctx.fillStyle = active ? '#10b981' : '#ef4444';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(active ? 'LIFT READY' : 'LOCKED', m.x + m.w / 2, m.y + m.h / 2);
+    } else {
+      // Power Relay / Control Terminal
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(m.x + 8, m.y + 10, m.w - 16, 18);
+      ctx.fillStyle = accent;
+      ctx.fillRect(m.x + 11, m.y + 13, (m.w - 22) * (active ? 1 : 0.4), 12);
+    }
+
+    // Status LED on top
     ctx.fillStyle = accent;
     ctx.beginPath();
-    ctx.moveTo(0, -18);
-    ctx.lineTo(14, -7);
-    ctx.lineTo(10, 14);
-    ctx.lineTo(-10, 14);
-    ctx.lineTo(-14, -7);
+    ctx.arc(m.x + m.w / 2, m.y - 6, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawCobaltOre(ctx, ore) {
+    const bob = Math.sin(this.time * 4 + ore.x) * 4;
+    const cx = ore.x + 12;
+    const cy = ore.y + 12 + bob;
+
+    ctx.save();
+    // Outer cyan glow
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.22)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crystal polygon
+    ctx.fillStyle = '#00e5ff';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 12);
+    ctx.lineTo(cx + 9, cy - 2);
+    ctx.lineTo(cx + 6, cy + 10);
+    ctx.lineTo(cx - 6, cy + 10);
+    ctx.lineTo(cx - 9, cy - 2);
     ctx.closePath();
     ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#eefcff";
-    ctx.fillRect(-4, -8, 8, 14);
-    ctx.restore();
-  }
 
-  drawInteractable(ctx, item, time, accent) {
-    ctx.save();
-    ctx.translate(item.x, item.y);
-    if (!item.active) {
-      ctx.strokeStyle = accent;
-      ctx.globalAlpha = 0.35 + Math.sin(time * 4) * 0.18;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(item.w / 2, item.h / 2, 28 + Math.sin(time * 3) * 4, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-    ctx.fillStyle = item.active ? "#10b981" : "#27384a";
-    ctx.strokeStyle = item.active ? "#34d399" : accent;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(0, 0, item.w, item.h, 7);
-    ctx.fill();
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
-    ctx.fillStyle = item.active ? "#052e24" : "#09111d";
-    ctx.beginPath();
-    ctx.arc(item.w - 12, 11, 5 + Math.sin(time * 4) * 1.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  drawPlayer(ctx, player, time, carryingCell = false) {
-    ctx.save();
-    const idleBob = Math.abs(player.vx) < 20 ? Math.sin(time * 2) * 1.2 : 0;
-    ctx.translate(player.x + player.w / 2, player.y + idleBob);
-    ctx.scale(player.facing, 1);
-    ctx.shadowColor = "rgba(0,229,255,0.3)";
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = "#d7e0e8";
-    ctx.beginPath();
-    ctx.roundRect(-17, 8, 34, 40, 8);
-    ctx.fill();
-    ctx.fillStyle = "#182738";
-    ctx.fillRect(-14, 18, 28, 20);
-    ctx.fillStyle = "#00b4d8";
-    ctx.beginPath();
-    ctx.arc(0, 2, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#09111d";
-    ctx.beginPath();
-    ctx.roundRect(-9, -5, 18, 10, 4);
-    ctx.fill();
-    ctx.fillStyle = "#cbd5e1";
-    const walk = Math.abs(player.vx) > 20 && player.onGround ? Math.sin(time * 10) * 4 : 0;
-    ctx.fillRect(-13 + walk, 44, 9, 10);
-    ctx.fillRect(4 - walk, 44, 9, 10);
-    if (carryingCell) {
-      ctx.save();
-      ctx.fillStyle = "#29d9f3";
-      ctx.shadowColor = "#29d9f3";
-      ctx.shadowBlur = 14;
-      ctx.beginPath();
-      ctx.roundRect(14, 30, 14, 20, 3);
-      ctx.fill();
-      ctx.fillStyle = "#eafcff";
-      ctx.fillRect(18, 34, 6, 8);
-      ctx.restore();
-    }
     ctx.restore();
   }
 }
-

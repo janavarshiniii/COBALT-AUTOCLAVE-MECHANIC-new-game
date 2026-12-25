@@ -1,67 +1,73 @@
-class GameAudio {
+// Web Audio API procedural sound effects for COBALT: THE DEEP CORE
+class SoundManager {
   constructor() {
     this.ctx = null;
     this.muted = false;
   }
 
-  ensure() {
+  init() {
     if (!this.ctx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (AudioContext) this.ctx = new AudioContext();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
     }
-    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
   }
 
-  tone(frequency, duration = 0.08, volume = 0.025, type = "sine") {
-    if (this.muted) return;
-    this.ensure();
-    if (!this.ctx) return;
-    const oscillator = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    oscillator.type = type;
-    oscillator.frequency.value = frequency;
-    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-    oscillator.connect(gain);
-    gain.connect(this.ctx.destination);
-    oscillator.start();
-    oscillator.stop(this.ctx.currentTime + duration);
-  }
-
-  interact() {
-    this.tone(520, 0.08, 0.035, "triangle");
-  }
-
-  success() {
-    this.tone(660, 0.12, 0.035, "sine");
-    setTimeout(() => this.tone(880, 0.16, 0.035, "sine"), 100);
-  }
-
-  damage() {
-    this.tone(95, 0.18, 0.05, "sawtooth");
-  }
-
-  machine() {
-    this.tone(180, 0.22, 0.035, "square");
-    setTimeout(() => this.tone(240, 0.18, 0.025, "triangle"), 120);
-  }
-
-  warning() {
-    this.tone(280, 0.12, 0.04, "square");
-  }
-
-  footstep() {
-    this.tone(70, 0.035, 0.012, "triangle");
-  }
-
-  complete() {
-    [520, 660, 880].forEach((frequency, index) =>
-      setTimeout(() => this.tone(frequency, 0.18, 0.04, "sine"), index * 130));
-  }
-
-  toggle() {
+  toggleMute() {
     this.muted = !this.muted;
     return this.muted;
   }
+
+  playTone(freq, duration, type = 'sine', volume = 0.12, slideTo = null) {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    }
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  playJump() {
+    this.playTone(180, 0.16, 'triangle', 0.12, 420);
+  }
+
+  playLand() {
+    this.playTone(110, 0.08, 'sine', 0.1, 55);
+  }
+
+  playInteract() {
+    this.playTone(440, 0.1, 'sine', 0.12, 660);
+    setTimeout(() => this.playTone(660, 0.16, 'triangle', 0.1, 880), 70);
+  }
+
+  playCollect() {
+    this.playTone(587, 0.08, 'sine', 0.12);
+    setTimeout(() => this.playTone(880, 0.15, 'sine', 0.12), 60);
+  }
+
+  playHurt() {
+    this.playTone(160, 0.22, 'sawtooth', 0.14, 65);
+  }
+
+  playLevelComplete() {
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((n, idx) => {
+      setTimeout(() => this.playTone(n, 0.28, 'triangle', 0.13), idx * 95);
+    });
+  }
 }
 
+window.soundManager = new SoundManager();
