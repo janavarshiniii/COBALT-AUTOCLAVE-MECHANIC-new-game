@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Lantern Dash</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #140b18;
+    color: #fff6e5;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  #game { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  #hud {
+    position: fixed; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 10;
+  }
+  .hud-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    background: rgba(24, 14, 34, 0.82);
+    border: 1px solid rgba(255, 196, 92, 0.55);
+    border-radius: 999px; padding: 6px 14px;
+    font-size: 13px; font-weight: 700;
+    backdrop-filter: blur(4px);
+  }
+  .pill span { color: #ffbe55; font-size: 11px; margin-right: 5px; }
+  .pill.pu { border-color: #2dd4bf; color: #5eead4; }
+  .hud-btn {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(24, 14, 34, 0.88); color: #fff6e5;
+    border: 1px solid #ffbe55; border-radius: 999px;
+    padding: 6px 13px; font-size: 13px; font-weight: 700;
+  }
+  .hud-btn:hover { background: #b45309; }
+
+  #warn {
+    position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+    background: rgba(185, 28, 28, 0.9); color: #fff;
+    padding: 5px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.5px;
+    z-index: 10; pointer-events: none;
+  }
+
+  #touch {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px; z-index: 10;
+  }
+  .tbtn {
+    width: 56px; height: 48px; border-radius: 12px;
+    background: rgba(24, 14, 34, 0.78);
+    border: 2px solid rgba(255, 190, 85, 0.7);
+    color: #fff6e5; font-size: 18px; font-weight: 800;
+    cursor: pointer; touch-action: none;
+  }
+  .tbtn:active { background: #f59e0b; color: #1a0f22; transform: scale(0.94); }
+
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(16, 8, 24, 0.78);
+    backdrop-filter: blur(5px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px; z-index: 20; text-align: center;
+  }
+  .card {
+    background: linear-gradient(160deg, #2b1838 0%, #190e22 100%);
+    border: 2px solid #ffbe55; border-radius: 18px;
+    padding: 28px 30px; max-width: 460px; width: 100%;
+    box-shadow: 0 0 42px rgba(255, 170, 60, 0.28);
+  }
+  h1 {
+    font-size: 38px; font-weight: 900; letter-spacing: 1px;
+    color: #ffd166; text-shadow: 0 0 20px rgba(255, 145, 50, 0.55);
+    margin-bottom: 6px;
+  }
+  .sub { font-size: 12px; letter-spacing: 2px; color: #fb7185; font-weight: 700; margin-bottom: 14px; }
+  .desc { font-size: 14px; line-height: 1.5; color: #f3e8d8; margin-bottom: 18px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 20px; }
+  .stat { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 190, 85, 0.35); border-radius: 10px; padding: 10px 6px; }
+  .stat b { display: block; font-size: 20px; color: #ffd166; }
+  .stat small { font-size: 10px; color: #e2cfa8; font-weight: 700; }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    padding: 12px 26px; border: none; border-radius: 999px;
+    font-size: 15px; font-weight: 800; cursor: pointer;
+    background: linear-gradient(135deg, #f59e0b, #fb7185);
+    color: #1f0e22; box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+  }
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .btn.alt { background: transparent; color: #fff6e5; border: 2px solid #ffbe55; box-shadow: none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="hud-group">
+    <div class="pill"><span>SCORE</span><b id="h-score">0</b></div>
+    <div class="pill"><span>LANTERNS</span><b id="h-lan">0</b></div>
+    <div class="pill"><span>BEST</span><b id="h-best">0</b></div>
+    <div class="pill pu hidden" id="h-pu"></div>
+  </div>
+  <div class="hud-group">
+    <button class="hud-btn" id="btn-pause">II</button>
+  </div>
+</div>
+
+<div id="warn" class="hidden">ROBOT CLOSE! DON'T STUMBLE!</div>
+
+<div id="touch" class="hidden">
+  <button class="tbtn" id="t-left">◀</button>
+  <button class="tbtn" id="t-up">▲</button>
+  <button class="tbtn" id="t-down">▼</button>
+  <button class="tbtn" id="t-right">▶</button>
+</div>
+
+<!-- Start Menu -->
+<div class="overlay" id="s-menu">
+  <div class="card">
+    <h1>LANTERN DASH</h1>
+    <div class="sub">FESTIVE NIGHT MARKET</div>
+    <p class="desc">
+      Help Meera deliver her parcel before sunrise! Dodge fruit carts,
+      jump crates, slide under cloth banners, and outrun the runaway
+      wind-up robot.
+    </p>
+    <div class="stats">
+      <div class="stat"><b id="m-best">0</b><small>BEST</small></div>
+      <div class="stat"><b>← →</b><small>LANES</small></div>
+      <div class="stat"><b>↑ ↓</b><small>JUMP / SLIDE</small></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="btn-start">PLAY</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pause -->
+<div class="overlay hidden" id="s-pause">
+  <div class="card">
+    <h1>PAUSED</h1>
+    <p class="desc">Take a breath, Meera. The robot will wait.</p>
+    <div class="btn-row">
+      <button class="btn" id="btn-resume">RESUME</button>
+      <button class="btn alt" id="btn-restart-p">RESTART</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over -->
+<div class="overlay hidden" id="s-over">
+  <div class="card">
+    <h1 style="color:#fb7185;">CAUGHT!</h1>
+    <div class="sub">THE WIND-UP ROBOT GOT YOU</div>
+    <div class="stats">
+      <div class="stat"><b id="o-score">0</b><small>SCORE</small></div>
+      <div class="stat"><b id="o-lan">0</b><small>LANTERNS</small></div>
+      <div class="stat"><b id="o-best">0</b><small>BEST</small></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="btn-restart-o">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const SAVE_KEY = 'lantern_dash_best_v1';
+  let best = 0;
+  try { best = Number(localStorage.getItem(SAVE_KEY) || 0); } catch (e) {}
+  const saveBest = (v) => { if (v > best) { best = v; try { localStorage.setItem(SAVE_KEY, String(best)); } catch (e) {} } };
+
+  // --- THREE.JS SCENE ---
+  const canvas = document.getElementById('game');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1b1026);
+  scene.fog = new THREE.FogExp2(0x1b1026, 0.017);
+
+  const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 140);
+  camera.position.set(0, 5.2, 10.5);
+  camera.lookAt(0, 1.5, -10);
+
+  function resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Warm festive lighting
+  scene.add(new THREE.HemisphereLight(0xffd2a1, 0x2b1636, 0.95));
+  const sun = new THREE.DirectionalLight(0xffb76b, 1.0);
+  sun.position.set(8, 16, 10);
+  sun.castShadow = true;
+  scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x2dd4bf, 0.45);
+  rim.position.set(-8, 6, -12);
+  scene.add(rim);
+
+  const LANE_X = [-2.8, 0, 2.8];
+
+  // Street floor
+  const road = new THREE.Mesh(
+    new THREE.PlaneGeometry(11.5, 220),
+    new THREE.MeshStandardMaterial({ color: 0x312333, roughness: 0.85 })
+  );
+  road.rotation.x = -Math.PI / 2;
+  road.position.z = -80;
+  road.receiveShadow = true;
+  scene.add(road);
+
+  // Subtle lane markings
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xffc86b, transparent: true, opacity: 0.32 });
+  [-1.4, 1.4].forEach((lx) => {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 220), lineMat);
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(lx, 0.02, -80);
+    scene.add(strip);
+  });
+
+  // Repeating night market stalls & overhead string lanterns
+  const stalls = [];
+  const stallColors = [0xe11d48, 0xf59e0b, 0x0d9488, 0xd946ef];
+  for (let i = 0; i < 14; i++) {
+    const g = new THREE.Group();
+    const z = -i * 12;
+    // Left & right stalls
+    [-7.2, 7.2].forEach((sx, side) => {
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 2.4, 4.2),
+        new THREE.MeshStandardMaterial({ color: 0x3b231d, roughness: 0.9 })
+      );
+      base.position.set(sx, 1.2, 0);
+      g.add(base);
+
+      const awning = new THREE.Mesh(
+        new THREE.BoxGeometry(4.0, 0.35, 4.6),
+        new THREE.MeshStandardMaterial({ color: stallColors[(i + side) % stallColors.length], roughness: 0.6 })
+      );
+      awning.position.set(sx + (side === 0 ? 0.5 : -0.5), 3.4, 0);
+      awning.rotation.z = side === 0 ? -0.18 : 0.18;
+      g.add(awning);
+
+      // Hanging glowing lantern on stall
+      const lan = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffd166 })
+      );
+      lan.position.set(sx + (side === 0 ? 2.1 : -2.1), 2.8, 1.2);
+      g.add(lan);
+    });
+
+    // Overhead string light bar
+    const wire = new THREE.Mesh(
+      new THREE.BoxGeometry(11.6, 0.06, 0.06),
+      new THREE.MeshBasicMaterial({ color: 0x4b354d })
+    );
+    wire.position.set(0, 5.2, 0);
+    g.add(wire);
+
+    for (let b = -4; b <= 4; b += 2) {
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 6, 6),
+        new THREE.MeshBasicMaterial({ color: b % 4 === 0 ? 0xffd166 : 0xfb7185 })
+      );
+      bulb.position.set(b, 5.0, 0);
+      g.add(bulb);
+    }
+
+    g.position.z = z;
+    scene.add(g);
+    stalls.push(g);
+  }
+
+  // --- MEERA (LOW-POLY COURIER) ---
+  function createMeera() {
+    const group = new THREE.Group();
+    const tunic = new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.6 });
+    const scarfMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.5 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0xc68652, roughness: 0.7 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x24162c, roughness: 0.8 });
+    const parcelMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.0, 0.46), tunic);
+    body.position.y = 1.35; body.castShadow = true; group.add(body);
+
+    const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.22, 0.52), scarfMat);
+    scarf.position.y = 1.82; group.add(scarf);
+
+    const parcel = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.52, 0.34), parcelMat);
+    parcel.position.set(0, 1.4, 0.38); group.add(parcel);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 10), skin);
+    head.position.y = 2.15; group.add(head);
+
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), dark);
+    hair.position.y = 2.2; group.add(hair);
+
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), tunic);
+    armL.position.set(-0.5, 1.35, 0); group.add(armL);
+    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), tunic);
+    armR.position.set(0.5, 1.35, 0); group.add(armR);
+
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.8, 0.24), dark);
+    legL.position.set(-0.2, 0.42, 0); group.add(legL);
+    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.8, 0.24), dark);
+    legR.position.set(0.2, 0.42, 0); group.add(legR);
+
+    // Kite (visible when gliding)
+    const kite = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.95, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xf59e0b, emissiveIntensity: 0.4 })
+    );
+    kite.scale.set(1.3, 0.12, 0.9);
+    kite.position.set(0, 3.1, 0);
+    kite.visible = false;
+    group.add(kite);
+
+    return { group, armL, armR, legL, legR, kite };
+  }
+  const meera = createMeera();
+  scene.add(meera.group);
+
+  // --- RUNAWAY WIND-UP ROBOT ---
+  function createRobot() {
+    const g = new THREE.Group();
+    const metal = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.3 });
+    const red = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x9f1239, emissiveIntensity: 0.45 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 12), metal);
+    body.position.y = 1.05; g.add(body);
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.26, 0.3), red);
+    eye.position.set(0, 1.35, -0.82); g.add(eye);
+    const key = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.1, 6, 12), new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.8 }));
+    key.position.set(0, 2.25, 0); g.add(key);
+    return { group: g, body, key };
+  }
+  const robot = createRobot();
+  robot.group.position.set(0, 0, 7.2);
+  scene.add(robot.group);
+
+  // --- STATE ---
+  let state = 'menu'; // menu, playing, paused, over
+  let lane = 1, visualX = 0, jumpY = 0, jumpVy = 0, isJumping = false, slideTimer = 0;
+  let speed = 15, score = 0, lanterns = 0, runCycle = 0;
+  let stumbleTimer = 0, robotZ = 7.2;
+  let kiteTimer = 0, magnetTimer = 0, doubleTimer = 0;
+  let obstacles = [], collectibles = [], powerups = [];
+  let spawnTimer = 0.8, coinTimer = 0.4, puTimer = 8.0, lastTs = 0;
+  let touchX = null, touchY = null;
+
+  const elHud = document.getElementById('hud');
+  const elTouch = document.getElementById('touch');
+  const elMenu = document.getElementById('s-menu');
+  const elPause = document.getElementById('s-pause');
+  const elOver = document.getElementById('s-over');
+  const elWarn = document.getElementById('warn');
+  const elPu = document.getElementById('h-pu');
+
+  document.getElementById('m-best').textContent = best;
+
+  function setScreen(el) {
+    [elMenu, elPause, elOver].forEach((s) => s.classList.add('hidden'));
+    if (el) el.classList.remove('hidden');
+  }
+
+  function clearWorld() {
+    obstacles.forEach((o) => scene.remove(o.mesh));
+    collectibles.forEach((c) => scene.remove(c.mesh));
+    powerups.forEach((p) => scene.remove(p.mesh));
+    obstacles = []; collectibles = []; powerups = [];
+  }
+
+  function startGame() {
+    clearWorld();
+    state = 'playing';
+    lane = 1; visualX = 0; jumpY = 0; jumpVy = 0; isJumping = false; slideTimer = 0;
+    speed = 15; score = 0; lanterns = 0; stumbleTimer = 0; robotZ = 7.2;
+    kiteTimer = 0; magnetTimer = 0; doubleTimer = 0;
+    spawnTimer = 0.9; coinTimer = 0.4; puTimer = 7.5;
+    setScreen(null);
+    elHud.classList.remove('hidden');
+    elTouch.classList.remove('hidden');
+    elWarn.classList.add('hidden');
+    updateHUD();
+  }
+
+  function updateHUD() {
+    document.getElementById('h-score').textContent = Math.floor(score);
+    document.getElementById('h-lan').textContent = lanterns;
+    document.getElementById('h-best').textContent = Math.max(best, Math.floor(score));
+    if (kiteTimer > 0) { elPu.classList.remove('hidden'); elPu.textContent = `KITE ${Math.ceil(kiteTimer)}s`; }
+    else if (magnetTimer > 0) { elPu.classList.remove('hidden'); elPu.textContent = `MAGNET ${Math.ceil(magnetTimer)}s`; }
+    else if (doubleTimer > 0) { elPu.classList.remove('hidden'); elPu.textContent = `2x SCORE ${Math.ceil(doubleTimer)}s`; }
+    else elPu.classList.add('hidden');
+  }
+
+  function moveLane(d) { if (state === 'playing') lane = Math.max(0, Math.min(2, lane + d)); }
+  function doJump() {
+    if (state !== 'playing' || isJumping) return;
+    isJumping = true; slideTimer = 0;
+    jumpVy = kiteTimer > 0 ? 15.5 : 13.8;
+  }
+  function doSlide() {
+    if (state !== 'playing') return;
+    if (isJumping) jumpVy = -18;
+    slideTimer = 0.62;
+  }
+
+  function spawnObstacle() {
+    // Always leave at least one lane completely open!
+    const openLane = Math.floor(Math.random() * 3);
+    const count = Math.random() < 0.42 ? 2 : 1;
+    const pool = [0, 1, 2].filter((l) => l !== openLane);
+    for (let i = 0; i < count; i++) {
+      const l = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      const r = Math.random();
+      let mesh, req;
+      if (r < 0.36) {
+        // Fruit cart (change lane)
+        const g = new THREE.Group();
+        const cart = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.4, 2.4), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+        cart.position.y = 0.8; g.add(cart);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.5, 2.2), new THREE.MeshStandardMaterial({ color: 0xfb7185 }));
+        top.position.y = 1.65; g.add(top);
+        g.position.set(LANE_X[l], 0, -86);
+        mesh = g; req = 'lane';
+      } else if (r < 0.7) {
+        // Wooden crate (jump)
+        mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.9, 1.0, 1.5),
+          new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 })
+        );
+        mesh.position.set(LANE_X[l], 0.5, -86);
+        req = 'jump';
+      } else {
+        // Hanging cloth banner (slide)
+        mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 1.15, 0.25),
+          new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x881337, emissiveIntensity: 0.35 })
+        );
+        mesh.position.set(LANE_X[l], 2.15, -86);
+        req = 'slide';
+      }
+      scene.add(mesh);
+      obstacles.push({ lane: l, mesh, req, hit: false });
+    }
+  }
+
+  function spawnLanternTrail() {
+    const l = Math.floor(Math.random() * 3);
+    const geo = new THREE.OctahedronGeometry(0.38, 0);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xf59e0b, emissiveIntensity: 0.8 });
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(LANE_X[l], 1.1, -86 - i * 3.0);
+      scene.add(m);
+      collectibles.push({ lane: l, mesh: m, got: false });
+    }
+  }
+
+  function spawnPowerup() {
+    const l = Math.floor(Math.random() * 3);
+    const types = ['kite', 'magnet', 'double'];
+    const kind = types[Math.floor(Math.random() * types.length)];
+    const color = kind === 'kite' ? 0xffd166 : kind === 'magnet' ? 0x2dd4bf : 0xfb7185;
+    const mesh = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(0.34, 0.11, 32, 6),
+      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.7 })
+    );
+    mesh.position.set(LANE_X[l], 1.25, -86);
+    scene.add(mesh);
+    powerups.push({ lane: l, mesh, kind, got: false });
+  }
+
+  function stumble() {
+    if (stumbleTimer > 0) {
+      // Second stumble soon after -> game over!
+      state = 'over';
+      const finalScore = Math.floor(score);
+      saveBest(finalScore);
+      document.getElementById('o-score').textContent = finalScore;
+      document.getElementById('o-lan').textContent = lanterns;
+      document.getElementById('o-best').textContent = best;
+      document.getElementById('m-best').textContent = best;
+      elWarn.classList.add('hidden');
+      setScreen(elOver);
+    } else {
+      stumbleTimer = 5.0;
+      robotZ = 2.6;
+      elWarn.classList.remove('hidden');
+    }
+  }
+
+  function update(dt) {
+    speed = Math.min(30, speed + dt * 0.25);
+    score += speed * dt * (doubleTimer > 0 ? 2 : 1);
+    visualX += (LANE_X[lane] - visualX) * Math.min(1, dt * 13);
+
+    if (stumbleTimer > 0) {
+      stumbleTimer -= dt;
+      if (stumbleTimer <= 0) elWarn.classList.add('hidden');
+    }
+    const targetRobotZ = stumbleTimer > 0 ? 2.6 : 7.2;
+    robotZ += (targetRobotZ - robotZ) * Math.min(1, dt * 4);
+    robot.group.position.set(visualX * 0.85, 0, robotZ);
+    robot.body.rotation.x -= speed * dt * 0.4;
+    robot.key.rotation.z += dt * 6;
+
+    if (kiteTimer > 0) kiteTimer -= dt;
+    if (magnetTimer > 0) magnetTimer -= dt;
+    if (doubleTimer > 0) doubleTimer -= dt;
+    if (slideTimer > 0) slideTimer -= dt;
+
+    if (isJumping) {
+      jumpY += jumpVy * dt;
+      const grav = kiteTimer > 0 && jumpVy < 0 ? 12 : 34;
+      jumpVy -= grav * dt;
+      if (jumpY <= 0) { jumpY = 0; isJumping = false; jumpVy = 0; }
+    }
+
+    meera.group.position.set(visualX, jumpY, 0);
+    meera.group.scale.y = slideTimer > 0 ? 0.52 : 1;
+    meera.kite.visible = kiteTimer > 0;
+
+    runCycle += dt * (speed * 0.72);
+    const sw = Math.sin(runCycle) * 0.7;
+    meera.legL.rotation.x = sw;
+    meera.legR.rotation.x = -sw;
+    meera.armL.rotation.x = -sw * 0.8;
+    meera.armR.rotation.x = sw * 0.8;
+
+    // Move stalls
+    for (const s of stalls) {
+      s.position.z += speed * dt;
+      if (s.position.z > 14) s.position.z -= 168;
+    }
+
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) { spawnObstacle(); spawnTimer = Math.max(0.85, 1.85 - speed * 0.032); }
+    coinTimer -= dt;
+    if (coinTimer <= 0) { spawnLanternTrail(); coinTimer = 1.8; }
+    puTimer -= dt;
+    if (puTimer <= 0) { spawnPowerup(); puTimer = 11 + Math.random() * 5; }
+
+    // Obstacles
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const o = obstacles[i];
+      o.mesh.position.z += speed * dt;
+      const z = o.mesh.position.z;
+      if (z > 10) { scene.remove(o.mesh); obstacles.splice(i, 1); continue; }
+      if (!o.hit && z > -1.0 && z < 1.0 && Math.abs(visualX - LANE_X[o.lane]) < 1.2) {
+        const dodged = (o.req === 'jump' && jumpY > 0.85) || (o.req === 'slide' && slideTimer > 0);
+        if (!dodged) { o.hit = true; stumble(); }
+      }
+    }
+
+    // Lanterns
+    for (let i = collectibles.length - 1; i >= 0; i--) {
+      const c = collectibles[i];
+      c.mesh.position.z += speed * dt;
+      c.mesh.rotation.y += dt * 3;
+      const z = c.mesh.position.z;
+      if (magnetTimer > 0 && z > -16 && z < 2) {
+        c.mesh.position.x += (visualX - c.mesh.position.x) * Math.min(1, dt * 12);
+      }
+      if (z > 8 || c.got) { scene.remove(c.mesh); collectibles.splice(i, 1); continue; }
+      if (z > -1.4 && z < 1.4 && Math.abs(visualX - c.mesh.position.x) < 1.6) {
+        c.got = true; lanterns++;
+        score += 25 * (doubleTimer > 0 ? 2 : 1);
+      }
+    }
+
+    // Power-ups
+    for (let i = powerups.length - 1; i >= 0; i--) {
+      const p = powerups[i];
+      p.mesh.position.z += speed * dt;
+      p.mesh.rotation.y += dt * 3.5;
+      const z = p.mesh.position.z;
+      if (z > 8 || p.got) { scene.remove(p.mesh); powerups.splice(i, 1); continue; }
+      if (z > -1.4 && z < 1.4 && Math.abs(visualX - LANE_X[p.lane]) < 1.5) {
+        p.got = true;
+        if (p.kind === 'kite') kiteTimer = 7;
+        else if (p.kind === 'magnet') magnetTimer = 8;
+        else if (p.kind === 'double') doubleTimer = 8;
+      }
+    }
+
+    updateHUD();
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.033, (ts - lastTs) / 1000 || 0.016);
+    lastTs = ts;
+    if (state === 'playing') update(dt);
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  }
+
+  // Controls
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLane(-1);
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') moveLane(1);
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') { e.preventDefault(); doJump(); }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); doSlide(); }
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (state === 'playing') { state = 'paused'; setScreen(elPause); }
+      else if (state === 'paused') { state = 'playing'; setScreen(null); }
+    }
+  });
+  canvas.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; });
+  canvas.addEventListener('touchend', (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 25) moveLane(dx > 0 ? 1 : -1);
+    else if (Math.abs(dy) > 25) { if (dy < 0) doJump(); else doSlide(); }
+    touchX = null; touchY = null;
+  });
+
+  document.getElementById('t-left').onclick = () => moveLane(-1);
+  document.getElementById('t-right').onclick = () => moveLane(1);
+  document.getElementById('t-up').onclick = () => doJump();
+  document.getElementById('t-down').onclick = () => doSlide();
+
+  document.getElementById('btn-start').onclick = startGame;
+  document.getElementById('btn-pause').onclick = () => {
+    if (state === 'playing') { state = 'paused'; setScreen(elPause); }
+    else if (state === 'paused') { state = 'playing'; setScreen(null); }
+  };
+  document.getElementById('btn-resume').onclick = () => { state = 'playing'; setScreen(null); };
+  document.getElementById('btn-restart-p').onclick = startGame;
+  document.getElementById('btn-restart-o').onclick = startGame;
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
