@@ -421,6 +421,7 @@ class Game {
   activateMachine(m) {
     m.activated = true;
     window.soundManager.playInteract();
+    this.renderer.triggerShake(0.2, 3.5);
     this.renderer.spawnSparks(m.x + m.w / 2, m.y + m.h / 2, 16, '#10b981');
     if (m.type === 'autoclave') {
       this.renderer.spawnSteam(m.x + m.w / 2, m.y, 10);
@@ -532,6 +533,7 @@ class Game {
   }
 
   triggerDamageFlash() {
+    this.renderer.triggerShake(0.28, 5);
     if (!this.wrapperEl) return;
     this.wrapperEl.classList.remove('damage-flash');
     void this.wrapperEl.offsetWidth;
@@ -624,6 +626,32 @@ class Game {
     ctx.fillStyle = 'rgba(0, 229, 255, 0.25)';
     for (let x = -100; x < W + 100; x += 100) {
       ctx.fillRect(x + flow, 137, 48, 8);
+    }
+
+    // Blinking red industrial warning lights
+    const warnOn = Math.sin(t * 4.5) > 0;
+    [680, 1180].forEach((lx) => {
+      ctx.fillStyle = warnOn ? 'rgba(239, 68, 68, 0.9)' : 'rgba(127, 29, 29, 0.5)';
+      ctx.beginPath();
+      ctx.arc(lx, 126, 5, 0, Math.PI * 2);
+      ctx.fill();
+      if (warnOn) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+        ctx.beginPath();
+        ctx.arc(lx, 126, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Slowly rising steam wisps from background pipes
+    for (let i = 0; i < 4; i++) {
+      const sy = 555 - ((t * 28 + i * 45) % 180);
+      const sx = 760 + i * 110 + Math.sin(t + i) * 12;
+      const sa = Math.max(0, 0.22 - (555 - sy) / 850);
+      ctx.fillStyle = `rgba(203, 213, 225, ${sa})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 18 + (555 - sy) * 0.12, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // Glowing Cobalt Crystal Cluster on right

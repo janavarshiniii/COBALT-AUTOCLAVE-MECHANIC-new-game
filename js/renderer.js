@@ -14,6 +14,13 @@ class Renderer {
     }));
 
     this.particles = [];
+    this.shakeTimer = 0;
+    this.shakeIntensity = 0;
+  }
+
+  triggerShake(duration = 0.22, intensity = 4) {
+    this.shakeTimer = Math.max(this.shakeTimer, duration);
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
   }
 
   spawnSparks(x, y, count = 12, color = '#00e5ff') {
@@ -51,6 +58,7 @@ class Renderer {
 
   update(dt) {
     this.time += dt;
+    if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     for (const d of this.dust) {
       d.y += d.speedY * dt;
       if (d.y < 0) {
@@ -98,9 +106,15 @@ class Renderer {
     this.drawBackgroundPipes(ctx, level.width);
     ctx.restore();
 
-    // 4. World Space Layer (1.0x)
+    // 4. World Space Layer (1.0x) with gentle camera shake
     ctx.save();
-    ctx.translate(-cameraX, 0);
+    let shakeX = 0;
+    let shakeY = 0;
+    if (this.shakeTimer > 0) {
+      shakeX = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      shakeY = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+    }
+    ctx.translate(-cameraX + shakeX, shakeY);
 
     this.drawLevelDecor(ctx, level);
 
