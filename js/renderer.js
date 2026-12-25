@@ -5,8 +5,7 @@ class Renderer {
     this.ctx = canvas.getContext('2d');
     this.time = 0;
 
-    // Pre-generate ambient floating dust motes
-    this.dust = Array.from({ length: 65 }, () => ({
+    this.dust = Array.from({ length: 70 }, () => ({
       x: Math.random() * 2400,
       y: Math.random() * 720,
       r: 1 + Math.random() * 2.2,
@@ -55,45 +54,43 @@ class Renderer {
     ctx.save();
     ctx.translate(-cameraX, 0);
 
-    // Decorative background machinery & warning lights
     this.drawLevelDecor(ctx, level);
 
-    // Platforms
+    // Rich Theme-Specific Industrial Props
+    if (level.props) {
+      for (const prop of level.props) {
+        this.drawProp(ctx, prop);
+      }
+    }
+
     for (const p of level.platforms) {
       this.drawPlatform(ctx, p);
     }
 
-    // Conveyor Belts
     for (const c of level.conveyors) {
       this.drawConveyor(ctx, c);
     }
 
-    // Barriers (Laser / Energy Gates)
     for (const b of level.barriers) {
       this.drawBarrier(ctx, b);
     }
 
-    // Hazards (Steam vents / Plasma arcs)
     for (const h of level.hazards) {
       this.drawHazard(ctx, h);
     }
 
-    // Interactive Machines (Relays, Autoclaves, Terminals, Exit Lift)
     for (const m of level.machines) {
       this.drawMachine(ctx, m);
     }
 
-    // Collectible Cobalt Ore Nodes
     for (const ore of level.ores) {
       if (!ore.collected) {
         this.drawCobaltOre(ctx, ore);
       }
     }
 
-    // Player Character
     player.draw(ctx);
 
-    // Atmospheric Dust Motes
     for (const d of this.dust) {
       ctx.fillStyle = `rgba(0, 229, 255, ${d.alpha})`;
       ctx.beginPath();
@@ -103,7 +100,7 @@ class Renderer {
 
     ctx.restore();
 
-    // 5. Subtle Vignette for Atmospheric Depth
+    // 5. Atmospheric Vignette
     const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.72);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
     vig.addColorStop(1, 'rgba(2, 6, 14, 0.55)');
@@ -112,7 +109,6 @@ class Renderer {
   }
 
   drawParallaxCavern(ctx, worldWidth) {
-    // Rock silhouettes
     ctx.fillStyle = '#091526';
     for (let x = 0; x < worldWidth; x += 260) {
       ctx.beginPath();
@@ -124,7 +120,6 @@ class Renderer {
       ctx.closePath();
       ctx.fill();
 
-      // Glowing Cobalt Vein in rock
       ctx.strokeStyle = 'rgba(0, 229, 255, 0.14)';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -136,18 +131,15 @@ class Renderer {
   }
 
   drawBackgroundPipes(ctx, worldWidth) {
-    // Horizontal industrial pipelines
     ctx.fillStyle = '#112034';
     ctx.fillRect(0, 110, worldWidth, 16);
     ctx.fillRect(0, 134, worldWidth, 10);
 
-    // Copper-orange pipe joints
     ctx.fillStyle = '#7c3f16';
     for (let x = 80; x < worldWidth; x += 220) {
       ctx.fillRect(x, 106, 12, 24);
       ctx.fillRect(x + 100, 131, 10, 16);
 
-      // Vertical support columns
       ctx.fillStyle = '#0e1b2d';
       ctx.fillRect(x + 40, 0, 24, 720);
       ctx.fillStyle = '#7c3f16';
@@ -155,7 +147,6 @@ class Renderer {
   }
 
   drawLevelDecor(ctx, level) {
-    // Overhead warning lights
     for (let x = 180; x < level.width; x += 380) {
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(x - 14, 0, 28, 18);
@@ -165,7 +156,6 @@ class Renderer {
       ctx.arc(x, 22, 6, 0, Math.PI * 2);
       ctx.fill();
 
-      // Light cone
       const cone = ctx.createLinearGradient(x, 22, x, 240);
       cone.addColorStop(0, `rgba(0, 229, 255, ${0.12 * pulse})`);
       cone.addColorStop(1, 'rgba(0, 229, 255, 0)');
@@ -180,8 +170,118 @@ class Renderer {
     }
   }
 
+  drawProp(ctx, prop) {
+    ctx.save();
+    if (prop.type === 'fan') {
+      // Rotating Industrial Ventilation Fan
+      const cx = prop.x;
+      const cy = prop.y;
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(this.time * 3.5);
+      ctx.fillStyle = '#64748b';
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath();
+        ctx.roundRect(-6, 4, 12, 30, 4);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = '#f58220';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (prop.type === 'drill') {
+      // Large Mining Drill Rig
+      ctx.fillStyle = '#283546';
+      ctx.fillRect(prop.x, prop.y, 70, 140);
+      ctx.fillStyle = '#f58220';
+      ctx.fillRect(prop.x + 8, prop.y + 12, 54, 16);
+      // Drill bit
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(prop.x + 15, prop.y + 140);
+      ctx.lineTo(prop.x + 55, prop.y + 140);
+      ctx.lineTo(prop.x + 35, prop.y + 175);
+      ctx.closePath();
+      ctx.fill();
+    } else if (prop.type === 'tank') {
+      // Coolant Storage Tank
+      const grad = ctx.createLinearGradient(prop.x, prop.y, prop.x + 80, prop.y);
+      grad.addColorStop(0, '#1e293b');
+      grad.addColorStop(0.5, '#475569');
+      grad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(prop.x, prop.y, 80, 180, 16);
+      ctx.fill();
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(prop.x + 14, prop.y + 30, 52, 110);
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.25)';
+      ctx.fillRect(prop.x + 16, prop.y + 60, 48, 78);
+    } else if (prop.type === 'panel') {
+      // Electrical Control Panel
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(prop.x, prop.y, 44, 90);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(prop.x, prop.y, 44, 90);
+      const blink = Math.sin(this.time * 6) > 0;
+      ctx.fillStyle = blink ? '#10b981' : '#064e3b';
+      ctx.fillRect(prop.x + 8, prop.y + 12, 10, 10);
+      ctx.fillStyle = blink ? '#f58220' : '#7c2d12';
+      ctx.fillRect(prop.x + 24, prop.y + 12, 10, 10);
+    } else if (prop.type === 'rack') {
+      // Cobalt Storage Rack
+      ctx.fillStyle = '#283546';
+      ctx.fillRect(prop.x, prop.y, 90, 160);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(prop.x + 8, prop.y + 20, 74, 30);
+      ctx.fillRect(prop.x + 8, prop.y + 70, 74, 30);
+      ctx.fillRect(prop.x + 8, prop.y + 120, 74, 30);
+      ctx.fillStyle = '#00e5ff';
+      ctx.fillRect(prop.x + 14, prop.y + 26, 20, 18);
+      ctx.fillRect(prop.x + 42, prop.y + 76, 20, 18);
+    } else if (prop.type === 'scanner') {
+      // Sample Scanner Arch
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(prop.x, prop.y, 70, 140);
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
+      ctx.fillRect(prop.x + 5, prop.y + 5, 60, 130);
+    } else if (prop.type === 'core') {
+      // Central Cobalt Core (Level 5)
+      const pulse = 0.65 + 0.35 * Math.sin(this.time * 4);
+      ctx.fillStyle = `rgba(0, 229, 255, ${0.2 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(prop.x + 60, prop.y + 100, 95, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(prop.x, prop.y, 120, 220);
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(prop.x, prop.y, 120, 220);
+
+      ctx.fillStyle = `rgba(0, 229, 255, ${0.75 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(prop.x + 60, prop.y + 100, 36, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   drawPlatform(ctx, p) {
-    // Metallic grey body
     const grad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
     grad.addColorStop(0, '#3a4a60');
     grad.addColorStop(0.2, '#283546');
@@ -191,11 +291,9 @@ class Renderer {
     ctx.roundRect(p.x, p.y, p.w, p.h, 3);
     ctx.fill();
 
-    // Top metallic trim
     ctx.fillStyle = '#64748b';
     ctx.fillRect(p.x, p.y, p.w, 4);
 
-    // Copper-orange industrial rivets / border
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(p.x, p.y, p.w, p.h);
@@ -209,18 +307,15 @@ class Renderer {
   }
 
   drawConveyor(ctx, c) {
-    // Belt base
     ctx.fillStyle = '#1e293b';
     ctx.beginPath();
     ctx.roundRect(c.x, c.y, c.w, c.h, 6);
     ctx.fill();
 
-    // Copper-orange side rails
     ctx.strokeStyle = '#f58220';
     ctx.lineWidth = 2;
     ctx.strokeRect(c.x, c.y, c.w, c.h);
 
-    // Animated directional chevrons
     const dir = c.speed > 0 ? 1 : -1;
     const offset = ((this.time * Math.abs(c.speed)) % 24) * dir;
     ctx.strokeStyle = '#00e5ff';
@@ -243,14 +338,12 @@ class Renderer {
 
   drawBarrier(ctx, b) {
     if (b.open) {
-      // Retracted emitter caps only
       ctx.fillStyle = '#10b981';
       ctx.fillRect(b.x, b.y, b.w, 6);
       ctx.fillRect(b.x, b.y + b.h - 6, b.w, 6);
       return;
     }
 
-    // Active Red Energy Barrier
     const pulse = 0.65 + 0.35 * Math.sin(this.time * 10);
     ctx.fillStyle = `rgba(239, 68, 68, ${0.25 * pulse})`;
     ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -264,23 +357,19 @@ class Renderer {
       ctx.stroke();
     }
 
-    // Emitter housings
     ctx.fillStyle = '#334155';
     ctx.fillRect(b.x - 2, b.y, b.w + 4, 8);
     ctx.fillRect(b.x - 2, b.y + b.h - 8, b.w + 4, 8);
   }
 
   drawHazard(ctx, h) {
-    // Copper-orange hazard base plate
     ctx.fillStyle = '#7c2d12';
     ctx.fillRect(h.x, h.y + h.h - 8, h.w, 8);
 
-    // Pulsing red warning light
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 8);
     ctx.fillStyle = `rgba(239, 68, 68, ${0.4 + pulse * 0.5})`;
     ctx.fillRect(h.x + 4, h.y + 4, h.w - 8, h.h - 12);
 
-    // Plasma / Steam arc
     ctx.strokeStyle = '#fca5a5';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -295,7 +384,6 @@ class Renderer {
     const accent = active ? '#10b981' : m.type === 'autoclave' ? '#f58220' : '#00e5ff';
 
     ctx.save();
-    // Machine chassis
     const grad = ctx.createLinearGradient(m.x, m.y, m.x, m.y + m.h);
     grad.addColorStop(0, '#334155');
     grad.addColorStop(1, '#1e293b');
@@ -309,13 +397,11 @@ class Renderer {
     ctx.stroke();
 
     if (m.type === 'autoclave') {
-      // Autoclave pressure chamber window
       ctx.fillStyle = '#09111e';
       ctx.beginPath();
       ctx.roundRect(m.x + 12, m.y + 14, m.w - 24, m.h - 32, 8);
       ctx.fill();
 
-      // Glowing core inside autoclave
       const glow = 0.6 + 0.4 * Math.sin(this.time * 5);
       ctx.fillStyle = active
         ? `rgba(16, 185, 129, ${0.55 * glow})`
@@ -324,7 +410,6 @@ class Renderer {
       ctx.arc(m.x + m.w / 2, m.y + m.h / 2 - 2, 14, 0, Math.PI * 2);
       ctx.fill();
     } else if (m.type === 'lift') {
-      // Extraction Lift
       ctx.fillStyle = active ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.15)';
       ctx.fillRect(m.x + 8, m.y + 8, m.w - 16, m.h - 16);
       ctx.fillStyle = active ? '#10b981' : '#ef4444';
@@ -332,14 +417,12 @@ class Renderer {
       ctx.textAlign = 'center';
       ctx.fillText(active ? 'LIFT READY' : 'LOCKED', m.x + m.w / 2, m.y + m.h / 2);
     } else {
-      // Power Relay / Control Terminal
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(m.x + 8, m.y + 10, m.w - 16, 18);
       ctx.fillStyle = accent;
       ctx.fillRect(m.x + 11, m.y + 13, (m.w - 22) * (active ? 1 : 0.4), 12);
     }
 
-    // Status LED on top
     ctx.fillStyle = accent;
     ctx.beginPath();
     ctx.arc(m.x + m.w / 2, m.y - 6, 4, 0, Math.PI * 2);
@@ -354,13 +437,11 @@ class Renderer {
     const cy = ore.y + 12 + bob;
 
     ctx.save();
-    // Outer cyan glow
     ctx.fillStyle = 'rgba(0, 229, 255, 0.22)';
     ctx.beginPath();
     ctx.arc(cx, cy, 16, 0, Math.PI * 2);
     ctx.fill();
 
-    // Crystal polygon
     ctx.fillStyle = '#00e5ff';
     ctx.beginPath();
     ctx.moveTo(cx, cy - 12);

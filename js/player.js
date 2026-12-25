@@ -7,8 +7,9 @@ class Player {
     this.h = 56;
     this.vx = 0;
     this.vy = 0;
-    this.speed = 310;
-    this.jumpForce = -570;
+    this.walkSpeed = 290;
+    this.runSpeed = 410;
+    this.jumpForce = -575;
     this.gravity = 1480;
 
     this.facing = 1; // 1 = right, -1 = left
@@ -21,32 +22,37 @@ class Player {
     this.walkCycle = 0;
     this.idleCycle = 0;
     this.onConveyor = 0;
+
+    this.flashlightOn = true;
+    this.interactingTimer = 0;
+    this.isRunning = false;
   }
 
   update(dt, keys, level) {
     this.idleCycle += dt * 3;
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
+    if (this.interactingTimer > 0) this.interactingTimer -= dt;
 
-    // Horizontal movement
     let moveDir = 0;
     if (keys['ArrowLeft'] || keys['KeyA']) moveDir -= 1;
     if (keys['ArrowRight'] || keys['KeyD']) moveDir += 1;
 
+    this.isRunning = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
+    const currentSpeed = this.isRunning ? this.runSpeed : this.walkSpeed;
+
     if (moveDir !== 0) {
       this.facing = moveDir;
-      this.vx = moveDir * this.speed;
+      this.vx = moveDir * currentSpeed;
       if (this.onGround) {
-        this.walkCycle += dt * 11;
+        this.walkCycle += dt * (this.isRunning ? 15 : 10);
       }
     } else {
       this.vx *= Math.pow(0.001, dt);
       if (Math.abs(this.vx) < 8) this.vx = 0;
     }
 
-    // Apply conveyor belt push if standing on one
     const totalVx = this.vx + this.onConveyor;
 
-    // Coyote time & jump buffering
     if (this.onGround) {
       this.coyoteTimer = 0.1;
     } else {
@@ -65,19 +71,15 @@ class Player {
       window.soundManager.playJump();
     }
 
-    // Gravity
     this.vy += this.gravity * dt;
     if (this.vy > 900) this.vy = 900;
 
-    // Move X & resolve collisions
     this.x += totalVx * dt;
     this.resolveCollisions(level, 'x');
 
-    // Clamp to world bounds
     if (this.x < 0) this.x = 0;
     if (this.x + this.w > level.width) this.x = level.width - this.w;
 
-    // Move Y & resolve collisions
     const wasOnGround = this.onGround;
     this.onGround = false;
     this.onConveyor = 0;
@@ -93,15 +95,21 @@ class Player {
     this.jumpBuffer = 0.12;
   }
 
+  triggerInteractAnim() {
+    this.interactingTimer = 0.45;
+  }
+
+  toggleFlashlight() {
+    this.flashlightOn = !this.flashlightOn;
+    window.soundManager.playFlashlight();
+    return this.flashlightOn;
+  }
+
   resolveCollisions(level, axis) {
     const solids = [...level.platforms];
-
-    // Add active laser/energy barriers that are not disabled
     for (const b of level.barriers) {
       if (!b.open) solids.push(b);
     }
-
-    // Add conveyors as solid platforms
     for (const c of level.conveyors) {
       solids.push(c);
     }
@@ -148,9 +156,7 @@ class Player {
   draw(ctx) {
     ctx.save();
     const cx = this.x + this.w / 2;
-    const cy = this.y + this.h / 2;
 
-    // Flicker when invulnerable
     if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 16) % 2 === 0) {
       ctx.globalAlpha = 0.45;
     }
@@ -159,15 +165,16 @@ class Player {
     ctx.scale(this.facing, 1);
 
     const isMoving = Math.abs(this.vx) > 20 && this.onGround;
-    const bob = isMoving ? Math.abs(Math.sin(this.walkCycle)) * -3 : Math.sin(this.idleCycle) * 1;
-    const legSwing = isMoving ? Math.sin(this.walkCycle) * 8 : 0;
-    const armSwing = isMoving ? -Math.sin(this.walkCycle) * 7 : 0;
+    const bob = isMoving
+      ? Math.abs(Math.sin(this.walkCycle)) * (this.isRunning ? -4.5 : -2.5)
+      : Math.sin(this.idleCycle) * 1;
+    const legSwing = isMoving ? Math.sin(this.walkCycle) * (this.isRunning ? 12 : 8) : 0;
+    const armSwing = isMoving ? -Math.sin(this.walkCycle) * (this.isRunning ? 10 : 7) : 0;
 
-    // Drop shadow on ground
     if (this.onGround) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 16, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 17, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -181,7 +188,6 @@ class Player {
     ctx.beginPath();
     ctx.roundRect(-4, 0, 8, 18, 4);
     ctx.fill();
-    // Glove
     ctx.fillStyle = '#f58220';
     ctx.beginPath();
     ctx.arc(0, 18, 4.5, 0, Math.PI * 2);
@@ -196,7 +202,6 @@ class Player {
     ctx.beginPath();
     ctx.roundRect(-4.5, 0, 9, 15, 3);
     ctx.fill();
-    // Boot
     ctx.fillStyle = '#334155';
     ctx.beginPath();
     ctx.roundRect(-5, 12, 12, 6, 2);
@@ -211,7 +216,6 @@ class Player {
     ctx.beginPath();
     ctx.roundRect(-4.5, 0, 9, 15, 3);
     ctx.fill();
-    // Boot
     ctx.fillStyle = '#475569';
     ctx.beginPath();
     ctx.roundRect(-5, 12, 12, 6, 2);
@@ -221,26 +225,33 @@ class Player {
     // Oxygen / Power Backpack
     ctx.fillStyle = '#475569';
     ctx.beginPath();
-    ctx.roundRect(-14, -40, 8, 20, 3);
+    ctx.roundRect(-15, -40, 9, 21, 3);
     ctx.fill();
     ctx.fillStyle = '#00e5ff';
-    ctx.fillRect(-12, -36, 4, 10);
+    ctx.fillRect(-13, -36, 4, 11);
 
-    // Torso (Mining Engineer Uniform - Navy & High-Vis Orange)
+    // Torso (Mining Engineer Uniform)
     const torsoGrad = ctx.createLinearGradient(-10, -42, 10, -16);
-    torsoGrad.addColorStop(0, '#254b75');
+    torsoGrad.addColorStop(0, '#2a5687');
     torsoGrad.addColorStop(1, '#162d47');
     ctx.fillStyle = torsoGrad;
     ctx.beginPath();
     ctx.roundRect(-10, -42, 20, 25, 5);
     ctx.fill();
 
-    // High-Vis Safety Vest Stripes
+    // Subtle rim light for visibility
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // High-Vis Safety Vest Stripes & Tool Belt
     ctx.fillStyle = '#f58220';
     ctx.fillRect(-9, -38, 18, 4);
     ctx.fillRect(-9, -26, 18, 3);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-10, -21, 20, 3); // Metallic tool belt
     ctx.fillStyle = '#00e5ff';
-    ctx.fillRect(-3, -34, 6, 5); // Chest telemetry unit
+    ctx.fillRect(-3, -34, 6, 5);
 
     // Head
     ctx.fillStyle = '#e2b89b';
@@ -263,7 +274,6 @@ class Player {
     ctx.arc(0, -51, 10.5, Math.PI, 0);
     ctx.closePath();
     ctx.fill();
-    // Helmet brim
     ctx.fillStyle = '#ea580c';
     ctx.beginPath();
     ctx.roundRect(-11, -52, 23, 3.5, 1.5);
@@ -274,29 +284,34 @@ class Player {
     ctx.beginPath();
     ctx.roundRect(7, -57, 5, 5, 1);
     ctx.fill();
-    ctx.fillStyle = '#fef08a';
+    ctx.fillStyle = this.flashlightOn ? '#fef08a' : '#475569';
     ctx.beginPath();
     ctx.arc(12, -54.5, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Headlamp light cone
-    const beamGrad = ctx.createLinearGradient(12, -54, 150, -54);
-    beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.25)');
-    beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
-    ctx.fillStyle = beamGrad;
-    ctx.beginPath();
-    ctx.moveTo(12, -56);
-    ctx.lineTo(155, -85);
-    ctx.lineTo(155, -25);
-    ctx.lineTo(12, -53);
-    ctx.closePath();
-    ctx.fill();
+    if (this.flashlightOn) {
+      const beamGrad = ctx.createLinearGradient(12, -54, 190, -54);
+      beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
+      beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(12, -56);
+      ctx.lineTo(190, -95);
+      ctx.lineTo(190, -15);
+      ctx.lineTo(12, -53);
+      ctx.closePath();
+      ctx.fill();
+    }
 
-    // Front Arm
+    // Front Arm (extends forward when interacting)
     ctx.save();
     ctx.translate(2, -36);
-    ctx.rotate((armSwing * Math.PI) / 180);
-    ctx.fillStyle = '#254b75';
+    if (this.interactingTimer > 0) {
+      ctx.rotate((-75 * Math.PI) / 180);
+    } else {
+      ctx.rotate((armSwing * Math.PI) / 180);
+    }
+    ctx.fillStyle = '#2a5687';
     ctx.beginPath();
     ctx.roundRect(-4, 0, 8, 18, 4);
     ctx.fill();

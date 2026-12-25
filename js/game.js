@@ -9,13 +9,19 @@ class Game {
     this.player = null;
     this.cameraX = 0;
     this.keys = {};
-    this.state = 'start'; // start, playing, complete, gameover, victory
+    this.state = 'start'; // start, playing, paused, puzzle, complete, gameover, victory
     this.levelTime = 0;
     this.lastTime = 0;
     this.nearbyMachine = null;
 
+    // Puzzle state
+    this.activePuzzleMachine = null;
+    this.puzzleCursor = 0;
+    this.puzzleDir = 1;
+
     this.bindUI();
     this.bindInput();
+    this.populateLevelSelect();
     requestAnimationFrame((t) => this.loop(t));
   }
 
@@ -25,8 +31,16 @@ class Game {
     this.hudControls = document.getElementById('hud-controls');
     this.promptEl = document.getElementById('interaction-prompt');
     this.promptText = document.getElementById('prompt-action-text');
+    this.promptSub = document.getElementById('prompt-sub-text');
+
+    this.puzzleOverlay = document.getElementById('puzzle-overlay');
+    this.puzzleCursorEl = document.getElementById('puzzle-cursor');
+    this.puzzleStatusEl = document.getElementById('puzzle-status');
 
     this.screenStart = document.getElementById('screen-start');
+    this.screenLevels = document.getElementById('screen-levels');
+    this.screenHowto = document.getElementById('screen-howto');
+    this.screenPause = document.getElementById('screen-pause');
     this.screenComplete = document.getElementById('screen-complete');
     this.screenGameover = document.getElementById('screen-gameover');
     this.screenVictory = document.getElementById('screen-victory');
@@ -36,20 +50,56 @@ class Game {
       this.startGame(0);
     });
 
+    document.getElementById('btn-open-levels').addEventListener('click', () => {
+      this.screenStart.classList.add('hidden');
+      this.screenLevels.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-levels-back').addEventListener('click', () => {
+      this.screenLevels.classList.add('hidden');
+      this.screenStart.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-open-howto').addEventListener('click', () => {
+      this.screenStart.classList.add('hidden');
+      this.screenHowto.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-howto-back').addEventListener('click', () => {
+      this.screenHowto.classList.add('hidden');
+      this.screenStart.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-resume').addEventListener('click', () => this.togglePause());
+    document.getElementById('btn-pause-restart').addEventListener('click', () => this.startGame(this.currentLevelIdx));
+    document.getElementById('btn-pause-menu').addEventListener('click', () => this.returnToMenu());
+
     document.getElementById('btn-next-level').addEventListener('click', () => {
       this.startGame(this.currentLevelIdx + 1);
     });
+    document.getElementById('btn-complete-menu').addEventListener('click', () => this.returnToMenu());
 
     document.getElementById('btn-retry-level').addEventListener('click', () => {
       this.startGame(this.currentLevelIdx);
     });
+    document.getElementById('btn-gameover-menu').addEventListener('click', () => this.returnToMenu());
 
-    document.getElementById('btn-play-again').addEventListener('click', () => {
-      this.startGame(0);
-    });
+    document.getElementById('btn-play-again').addEventListener('click', () => this.startGame(0));
+    document.getElementById('btn-victory-menu').addEventListener('click', () => this.returnToMenu());
 
     document.getElementById('btn-restart').addEventListener('click', () => {
       if (this.state === 'playing') this.startGame(this.currentLevelIdx);
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      if (this.state === 'playing' || this.state === 'paused') this.togglePause();
+    });
+
+    document.getElementById('btn-flashlight').addEventListener('click', (e) => {
+      if (this.player) {
+        const on = this.player.toggleFlashlight();
+        e.target.classList.toggle('active', on);
+      }
     });
 
     document.getElementById('btn-mute').addEventListener('click', (e) => {
@@ -58,9 +108,49 @@ class Game {
     });
   }
 
+  populateLevelSelect() {
+    const grid = document.getElementById('level-select-grid');
+    grid.innerHTML = '';
+    this.levels.forEach((lvl, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'level-card-btn';
+      btn.innerHTML = `
+        <div class="level-card-info">
+          <strong>${lvl.badge}: ${lvl.title}</strong>
+          <span>${lvl.story}</span>
+        </div>
+        <span class="badge-cyan">DEPLOY</span>
+      `;
+      btn.addEventListener('click', () => {
+        window.soundManager.init();
+        this.startGame(idx);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
   bindInput() {
     window.addEventListener('keydown', (e) => {
       this.keys[e.code] = true;
+
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (this.state === 'puzzle') {
+          this.cancelPuzzle();
+          return;
+        }
+        if (this.state === 'playing' || this.state === 'paused') {
+          this.togglePause();
+          return;
+        }
+      }
+
+      if (this.state === 'puzzle') {
+        if (e.code === 'KeyE') {
+          this.evaluatePuzzle();
+        }
+        return;
+      }
+
       if (this.state !== 'playing') return;
 
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
@@ -69,6 +159,10 @@ class Game {
       }
       if (e.code === 'KeyE') {
         this.tryInteract();
+      }
+      if (e.code === 'KeyF') {
+        const on = this.player.toggleFlashlight();
+        document.getElementById('btn-flashlight').classList.toggle('active', on);
       }
       if (e.code === 'KeyR') {
         this.startGame(this.currentLevelIdx);
@@ -80,6 +174,37 @@ class Game {
     });
   }
 
+  returnToMenu() {
+    this.state = 'start';
+    this.hideAllScreens();
+    this.hudTopLeft.classList.add('hidden');
+    this.hudTopRight.classList.add('hidden');
+    this.hudControls.classList.add('hidden');
+    this.promptEl.classList.add('hidden');
+    this.puzzleOverlay.classList.add('hidden');
+    this.screenStart.classList.remove('hidden');
+  }
+
+  hideAllScreens() {
+    this.screenStart.classList.add('hidden');
+    this.screenLevels.classList.add('hidden');
+    this.screenHowto.classList.add('hidden');
+    this.screenPause.classList.add('hidden');
+    this.screenComplete.classList.add('hidden');
+    this.screenGameover.classList.add('hidden');
+    this.screenVictory.classList.add('hidden');
+  }
+
+  togglePause() {
+    if (this.state === 'playing') {
+      this.state = 'paused';
+      this.screenPause.classList.remove('hidden');
+    } else if (this.state === 'paused') {
+      this.state = 'playing';
+      this.screenPause.classList.add('hidden');
+    }
+  }
+
   startGame(levelIdx) {
     this.levels = createLevels();
     this.currentLevelIdx = levelIdx;
@@ -89,14 +214,12 @@ class Game {
     this.levelTime = 0;
     this.state = 'playing';
 
-    this.screenStart.classList.add('hidden');
-    this.screenComplete.classList.add('hidden');
-    this.screenGameover.classList.add('hidden');
-    this.screenVictory.classList.add('hidden');
-
+    this.hideAllScreens();
+    this.puzzleOverlay.classList.add('hidden');
     this.hudTopLeft.classList.remove('hidden');
     this.hudTopRight.classList.remove('hidden');
     this.hudControls.classList.remove('hidden');
+    document.getElementById('btn-flashlight').classList.add('active');
 
     this.updateHUD();
   }
@@ -104,6 +227,7 @@ class Game {
   tryInteract() {
     if (!this.nearbyMachine) return;
     const m = this.nearbyMachine;
+    this.player.triggerInteractAnim();
 
     if (m.type === 'lift') {
       if (m.activated) {
@@ -113,17 +237,58 @@ class Game {
     }
 
     if (!m.activated) {
-      m.activated = true;
-      window.soundManager.playInteract();
-
-      if (m.opensBarrier) {
-        const barrier = this.level.barriers.find((b) => b.id === m.opensBarrier);
-        if (barrier) barrier.open = true;
+      if (m.puzzle === 'timing') {
+        this.startPuzzle(m);
+      } else {
+        this.activateMachine(m);
       }
-
-      this.checkLiftUnlock();
-      this.updateHUD();
     }
+  }
+
+  startPuzzle(machine) {
+    this.state = 'puzzle';
+    this.activePuzzleMachine = machine;
+    this.puzzleCursor = 0;
+    this.puzzleDir = 1;
+    document.getElementById('puzzle-title').textContent = machine.label.toUpperCase();
+    this.puzzleStatusEl.textContent = 'CALIBRATING...';
+    this.puzzleStatusEl.style.color = '#00e5ff';
+    this.puzzleOverlay.classList.remove('hidden');
+  }
+
+  evaluatePuzzle() {
+    if (this.puzzleCursor >= 36 && this.puzzleCursor <= 64) {
+      this.puzzleStatusEl.textContent = 'CALIBRATION LOCKED!';
+      this.puzzleStatusEl.style.color = '#10b981';
+      const m = this.activePuzzleMachine;
+      this.puzzleOverlay.classList.add('hidden');
+      this.activePuzzleMachine = null;
+      this.state = 'playing';
+      this.activateMachine(m);
+    } else {
+      window.soundManager.playPuzzleFail();
+      this.puzzleStatusEl.textContent = 'MISALIGNED — TRY AGAIN!';
+      this.puzzleStatusEl.style.color = '#ef4444';
+    }
+  }
+
+  cancelPuzzle() {
+    this.puzzleOverlay.classList.add('hidden');
+    this.activePuzzleMachine = null;
+    this.state = 'playing';
+  }
+
+  activateMachine(m) {
+    m.activated = true;
+    window.soundManager.playInteract();
+
+    if (m.opensBarrier) {
+      const barrier = this.level.barriers.find((b) => b.id === m.opensBarrier);
+      if (barrier) barrier.open = true;
+    }
+
+    this.checkLiftUnlock();
+    this.updateHUD();
   }
 
   checkLiftUnlock() {
@@ -141,6 +306,7 @@ class Game {
   updateHUD() {
     document.getElementById('hud-level-badge').textContent = this.level.badge;
     document.getElementById('hud-mission-title').textContent = this.level.title;
+    document.getElementById('hud-storyline').textContent = this.level.story;
 
     const nonLiftMachines = this.level.machines.filter((m) => m.type !== 'lift');
     const doneMachines = nonLiftMachines.filter((m) => m.activated).length;
@@ -157,13 +323,11 @@ class Game {
     const listEl = document.getElementById('hud-objectives');
     listEl.innerHTML = '';
 
-    // Ore objective
     const oreLi = document.createElement('li');
     if (doneOres === totalOres) oreLi.classList.add('done');
     oreLi.innerHTML = `<span class="obj-dot"></span> Collect Cobalt Ore (${doneOres}/${totalOres})`;
     listEl.appendChild(oreLi);
 
-    // Machine objectives
     for (const m of nonLiftMachines) {
       const li = document.createElement('li');
       if (m.activated) li.classList.add('done');
@@ -171,7 +335,6 @@ class Game {
       listEl.appendChild(li);
     }
 
-    // Lift objective
     const lift = this.level.machines.find((m) => m.type === 'lift');
     if (lift) {
       const li = document.createElement('li');
@@ -179,7 +342,6 @@ class Game {
       listEl.appendChild(li);
     }
 
-    // Integrity bar
     const intFill = document.getElementById('hud-integrity-fill');
     intFill.style.width = `${this.player.integrity}%`;
     if (this.player.integrity < 35) {
@@ -225,20 +387,32 @@ class Game {
     const dt = Math.min(0.033, (timestamp - this.lastTime) / 1000 || 0.016);
     this.lastTime = timestamp;
 
-    this.renderer.update(dt);
+    if (this.state !== 'paused') {
+      this.renderer.update(dt);
+    }
+
+    if (this.state === 'puzzle') {
+      this.puzzleCursor += this.puzzleDir * dt * 115;
+      if (this.puzzleCursor >= 98) {
+        this.puzzleCursor = 98;
+        this.puzzleDir = -1;
+      } else if (this.puzzleCursor <= 0) {
+        this.puzzleCursor = 0;
+        this.puzzleDir = 1;
+      }
+      this.puzzleCursorEl.style.left = `${this.puzzleCursor}%`;
+    }
 
     if (this.state === 'playing') {
       this.levelTime += dt;
       this.player.update(dt, this.keys, this.level);
 
-      // Camera smooth follow
       const targetCamX = Math.max(
         0,
         Math.min(this.level.width - this.canvas.width, this.player.x - this.canvas.width * 0.38)
       );
       this.cameraX += (targetCamX - this.cameraX) * Math.min(1, dt * 8);
 
-      // Check Cobalt Ore collection
       let oreChanged = false;
       for (const ore of this.level.ores) {
         if (!ore.collected) {
@@ -256,7 +430,6 @@ class Game {
         this.updateHUD();
       }
 
-      // Check Hazards
       for (const h of this.level.hazards) {
         if (
           this.player.x < h.x + h.w &&
@@ -273,7 +446,6 @@ class Game {
         }
       }
 
-      // Check nearby interactive machine
       this.nearbyMachine = null;
       for (const m of this.level.machines) {
         const px = this.player.x + this.player.w / 2;
@@ -290,6 +462,7 @@ class Game {
 
       if (this.nearbyMachine) {
         this.promptText.textContent = this.nearbyMachine.label;
+        this.promptSub.textContent = this.nearbyMachine.hint || '';
         this.promptEl.classList.remove('hidden');
       } else {
         this.promptEl.classList.add('hidden');

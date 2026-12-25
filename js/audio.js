@@ -48,9 +48,17 @@ class SoundManager {
     this.playTone(110, 0.08, 'sine', 0.1, 55);
   }
 
+  playFlashlight() {
+    this.playTone(900, 0.04, 'square', 0.05, 600);
+  }
+
   playInteract() {
     this.playTone(440, 0.1, 'sine', 0.12, 660);
     setTimeout(() => this.playTone(660, 0.16, 'triangle', 0.1, 880), 70);
+  }
+
+  playPuzzleFail() {
+    this.playTone(220, 0.18, 'sawtooth', 0.1, 130);
   }
 
   playCollect() {
