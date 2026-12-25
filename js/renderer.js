@@ -21,6 +21,7 @@ class Renderer {
     if (level.id === "abandoned-mine") this.drawAbandonedMine(ctx, level, time);
     if (level.id === "pressure-facility") this.drawPressureFacility(ctx, level, time);
     if (level.id === "magnetic-ore") this.drawMagneticCavern(ctx, level, time);
+    if (level.id === "collapsed-plant") this.drawCollapsedPlant(ctx, level, time);
     for (const platform of level.platforms) this.drawPlatform(ctx, platform, level);
     for (const hazard of level.hazards) this.drawHazard(ctx, hazard, time);
     for (const item of level.collectibles) if (!item.collected) this.drawCollectible(ctx, item, time, level.accent);
@@ -180,6 +181,64 @@ class Renderer {
       ctx.fill(); ctx.stroke();
       ctx.restore();
     }
+    ctx.restore();
+  }
+
+  drawCollapsedPlant(ctx, level, time) {
+    ctx.save();
+    ctx.fillStyle = "#17181d";
+    ctx.fillRect(0, 145, 1280, 460);
+
+    // Damaged steel framework
+    ctx.strokeStyle = "#5d6269";
+    ctx.lineWidth = 12;
+    for (const x of [90, 350, 620, 900, 1160]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 145);
+      ctx.lineTo(x + (x % 2 ? 18 : -18), 650);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(70, 260); ctx.lineTo(430, 220); ctx.lineTo(430, 260);
+    ctx.moveTo(850, 210); ctx.lineTo(1220, 250); ctx.lineTo(1220, 290);
+    ctx.stroke();
+
+    // Interconnected autoclave network
+    this.drawAutoclave(ctx, 560, 280, "#ffb44a", time, "CHAMBER A");
+    this.drawAutoclave(ctx, 760, 280, "#ef6262", time, "CHAMBER B");
+    this.drawAutoclave(ctx, 960, 280, "#36d399", time, "CHAMBER C");
+
+    // Moving conveyor belt
+    const belt = level.conveyor;
+    ctx.fillStyle = "#242a31";
+    ctx.fillRect(belt.x, belt.y, belt.w, belt.h);
+    ctx.fillStyle = "#6d747c";
+    ctx.fillRect(belt.x, belt.y, belt.w, 5);
+    ctx.fillStyle = "#aab1b7";
+    for (let x = belt.x - (time * belt.speed % 44); x < belt.x + belt.w; x += 44) {
+      ctx.beginPath();
+      ctx.moveTo(x, belt.y + 8);
+      ctx.lineTo(x + 22, belt.y + 8);
+      ctx.lineTo(x + 16, belt.y + 16);
+      ctx.lineTo(x - 6, belt.y + 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Broken pipe and warning lights
+    ctx.strokeStyle = "#77736b";
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(230, 390); ctx.lineTo(230, 330); ctx.lineTo(430, 330);
+    ctx.moveTo(800, 330); ctx.lineTo(800, 390); ctx.lineTo(1120, 390);
+    ctx.stroke();
+    ctx.fillStyle = "#ef6262";
+    for (const x of [230, 800, 1120]) {
+      ctx.globalAlpha = 0.6 + Math.sin(time * 5 + x) * 0.35;
+      ctx.beginPath(); ctx.arc(x, 390, 7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 

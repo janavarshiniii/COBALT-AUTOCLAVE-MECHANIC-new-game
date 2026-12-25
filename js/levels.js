@@ -131,29 +131,58 @@ const LEVELS = [
     hazards: [{ x: 620, y: 640, w: 75, h: 20, kind: "lava" }]
   },
   {
-    name: "FLOODED DRIFT",
+    id: "collapsed-plant",
+    name: "THE COLLAPSED PROCESSING PLANT",
     sector: "SECTOR 04",
-    subtitle: "Drain the lower extraction tunnel",
-    accent: "#38bdf8",
-    sky: "#0d1b2a",
-    ground: "#263948",
+    subtitle: "Repair the plant and restore the full autoclave network",
+    accent: "#ffb44a",
+    sky: "#1b1b20",
+    ground: "#4a4b50",
     spawn: { x: 70, y: 620 },
     objectives: [
-      { id: "pump-a", label: "Activate west pump", target: 1, count: 0 },
-      { id: "pump-b", label: "Activate east pump", target: 1, count: 0 },
-      { id: "gate", label: "Lower flood gate", target: 1, count: 0 }
+      { id: "components", label: "Collect repair components", target: 3, count: 0 },
+      { id: "pipe-a", label: "Repair Steam Pipe A", target: 1, count: 0 },
+      { id: "pipe-b", label: "Repair Steam Pipe B", target: 1, count: 0 },
+      { id: "conveyor", label: "Restore the conveyor belt", target: 1, count: 0 },
+      { id: "switch-a", label: "Activate Electrical Switch 1", target: 1, count: 0 },
+      { id: "switch-b", label: "Activate Electrical Switch 2", target: 1, count: 0 },
+      { id: "switch-c", label: "Activate Electrical Switch 3", target: 1, count: 0 },
+      { id: "switch-d", label: "Activate Electrical Switch 4", target: 1, count: 0 },
+      { id: "tray-a", label: "Sterilize Plant Tray 1", target: 1, count: 0 },
+      { id: "tray-b", label: "Sterilize Plant Tray 2", target: 1, count: 0 },
+      { id: "exit", label: "Activate the emergency exit", target: 1, count: 0 }
     ],
     platforms: [
-      [0, 660, 1280, 60], [170, 550, 220, 24], [470, 470, 170, 24],
-      [730, 550, 170, 24], [980, 445, 300, 24]
+      [0, 660, 1280, 60],
+      [140, 565, 210, 24],
+      [430, 485, 180, 24],
+      [690, 565, 220, 24],
+      [990, 485, 180, 24],
+      [1140, 390, 140, 24]
     ],
-    collectibles: [],
+    collectibles: [
+      { id: "component-a", x: 205, y: 520, collected: false },
+      { id: "component-b", x: 760, y: 520, collected: false },
+      { id: "component-c", x: 1040, y: 440, collected: false }
+    ],
     interactables: [
-      { id: "pump-a", x: 260, y: 518, w: 48, h: 32, label: "Activate west pump", active: false },
-      { id: "pump-b", x: 800, y: 518, w: 48, h: 32, label: "Activate east pump", active: false, requires: "pump-a" },
-      { id: "gate", x: 1170, y: 413, w: 58, h: 32, label: "Lower flood gate", active: false, requires: "pump-b" }
+      { id: "pipe-a", x: 310, y: 533, w: 58, h: 32, label: "Repair Steam Pipe A", active: false, requires: "components" },
+      { id: "pipe-b", x: 760, y: 533, w: 58, h: 32, label: "Repair Steam Pipe B", active: false, requires: "pipe-a" },
+      { id: "conveyor", x: 520, y: 453, w: 72, h: 32, label: "Restore conveyor", active: false, requires: "pipe-b" },
+      { id: "switch-a", x: 170, y: 628, w: 44, h: 32, label: "Activate Switch 1", active: false, requires: "conveyor" },
+      { id: "switch-b", x: 430, y: 628, w: 44, h: 32, label: "Activate Switch 2", active: false, requires: "switch-a" },
+      { id: "switch-c", x: 870, y: 628, w: 44, h: 32, label: "Activate Switch 3", active: false, requires: "switch-b" },
+      { id: "switch-d", x: 1060, y: 628, w: 44, h: 32, label: "Activate Switch 4", active: false, requires: "switch-c" },
+      { id: "tray-a", x: 630, y: 453, w: 68, h: 32, label: "Sterilize Plant Tray 1", active: false, requires: "switch-d" },
+      { id: "tray-b", x: 1010, y: 453, w: 68, h: 32, label: "Sterilize Plant Tray 2", active: false, requires: "tray-a" },
+      { id: "exit", x: 1180, y: 358, w: 62, h: 32, label: "Activate emergency exit", active: false, requires: "tray-b" }
     ],
-    hazards: [{ x: 390, y: 640, w: 180, h: 20, kind: "water" }, { x: 900, y: 640, w: 80, h: 20, kind: "water" }]
+    hazards: [
+      { x: 360, y: 640, w: 80, h: 20, kind: "steam" },
+      { x: 720, y: 640, w: 90, h: 20, kind: "lava" },
+      { x: 960, y: 640, w: 70, h: 20, kind: "steam" }
+    ],
+    conveyor: { x: 690, y: 565, w: 220, h: 24, speed: 70 }
   },
   {
     name: "THE DEEP CORE",

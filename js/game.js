@@ -21,6 +21,12 @@ class Game {
     this.pipeRouteStep = 0;
     this.chamberPressures = [48, 48, 48];
     this.repairStep = 0;
+    this.tremorPhase = 0;
+    this.tremorActive = false;
+    this.tremorTimer = 8;
+    this.tremorPhase = 0;
+    this.tremorActive = false;
+    this.tremorTimer = 8;
     this.settings = {
       audio: localStorage.getItem("cobalt-audio") !== "false",
       shake: localStorage.getItem("cobalt-shake") !== "false"
@@ -137,7 +143,7 @@ class Game {
       ["POWER CONDUIT", "Restore primary mine power and activate the relay.", "EASY", "#29d9f3", "#10283a"],
       ["PRESSURE CONTROL", "Route steam, repair leaks, and activate three chambers.", "MEDIUM", "#f29a3f", "#382819"],
       ["MAGNETIC ORE ZONE", "Stabilize cobalt magnets and restore the autoclave.", "CHALLENGING", "#8b5cf6", "#24213a"],
-      ["FLOODED DRIFT", "Bring both pumps online and lower the flood gate.", "HARD", "#38bdf8", "#102e44"],
+      ["COLLAPSED PLANT", "Repair machinery, balance pressure, and reopen the plant.", "CHALLENGING", "#ffb44a", "#30271e"],
       ["THE DEEP CORE", "Install coolant rods and stabilize the central reactor.", "HARD", "#ef6262", "#3a1c25"]
     ];
     const completedCount = this.completedLevels.length;
@@ -302,6 +308,7 @@ class Game {
     document.getElementById("pipe-feedback").className = "pipe-feedback";
     document.getElementById("repair-feedback").textContent = "Press the three connections in order: C1 → C2 → C3.";
     document.getElementById("repair-feedback").className = "pipe-feedback";
+    document.getElementById("tremor-warning").classList.add("hidden");
     document.getElementById("home-screen").classList.add("hidden");
     document.getElementById("level-select-screen").classList.add("hidden");
     document.getElementById("screen-start").classList.add("hidden");
@@ -328,10 +335,13 @@ class Game {
     this.checkCollectibles();
     this.checkHazards();
     this.checkMagneticObstacles();
+    this.updateTremors(dt);
+    this.updateConveyor(dt);
     this.checkInteractable();
     this.updateLevelPressure(dt);
     this.updatePressureFacility(dt);
     this.updateMagneticPressure(dt);
+    this.updateCollapsedPressure(dt);
     this.checkCompletion();
     this.renderer.render(this.level, this.player, this.levelTime, this.carryingCell);
     this.updateHUD();
@@ -345,7 +355,7 @@ class Game {
       const dy = this.player.y + this.player.h / 2 - item.y;
       if (Math.sqrt(dx * dx + dy * dy) < 38) {
         item.collected = true;
-        if (this.level.id === "magnetic-ore") {
+        if (this.level.id === "magnetic-ore" || this.level.id === "collapsed-plant") {
           const objective = this.level.objectives.find((entry) => entry.id === "components");
           if (objective) objective.count = Math.min(objective.target, objective.count + 1);
         } else if (this.level.id === "abandoned-mine" && item.id === "power-cell") {
@@ -433,6 +443,52 @@ class Game {
     this.pressure = Math.max(20, Math.min(96, this.pressure));
   }
 
+  updateCollapsedPressure(dt) {
+    if (this.level.id !== "collapsed-plant") return;
+    const switchIds = ["switch-a", "switch-b", "switch-c", "switch-d"];
+    for (let i = 0; i < 3; i++) {
+      const switchActive = switchIds.some((id) => this.objectiveDone(id));
+      if (switchActive && !this.objectiveDone("tray-a")) this.chamberPressures[i] += dt * (3 + i);
+      else if (this.objectiveDone("tray-a")) this.chamberPressures[i] -= dt * 1.5;
+      if (this.objectiveDone("tray-b")) this.chamberPressures[i] = 58;
+      this.chamberPressures[i] = Math.max(20, Math.min(96, this.chamberPressures[i]));
+    }
+  }
+
+  updateTremors(dt) {
+    if (this.level.id !== "collapsed-plant") return;
+    this.tremorTimer -= dt;
+    const warning = document.getElementById("tremor-warning");
+    if (!this.tremorActive && this.tremorTimer <= 3) {
+      this.tremorActive = true;
+      warning.classList.remove("hidden");
+    }
+    if (this.tremorActive) {
+      document.getElementById("tremor-countdown").textContent =
+        this.tremorTimer > 0 ? "MOVE TO COVER" : "TREMOR ACTIVE";
+      if (this.tremorTimer <= 0) {
+        warning.classList.add("hidden");
+        this.integrity -= 4;
+        this.tremorActive = false;
+        this.tremorTimer = 12;
+        this.player.vx += this.player.facing * -70;
+      }
+    }
+  }
+
+  updateConveyor(dt) {
+    if (this.level.id !== "collapsed-plant" || !this.level.conveyor) return;
+    if (!this.objectiveDone("conveyor")) return;
+    const belt = this.level.conveyor;
+    if (this.player.onGround &&
+        this.player.x + this.player.w > belt.x &&
+        this.player.x < belt.x + belt.w &&
+        this.player.y + this.player.h >= belt.y &&
+        this.player.y + this.player.h <= belt.y + 12) {
+      this.player.x += belt.speed * dt;
+    }
+  }
+
   checkInteractable() {
     this.nearInteractable = null;
     if (this.completed) return;
@@ -459,6 +515,16 @@ class Game {
   interact(item) {
     if (item.requires && !this.objectiveDone(item.requires)) return;
 
+    if (this.level.id === "collapsed-plant" && item.id.startsWith("tray-")) {
+      const outOfBalance = this.chamberPressures.some((value) => value < 42 || value > 72);
+      if (outOfBalance) {
+        this.integrity -= 10;
+        this.audio.damage();
+        return;
+      }
+      this.chamberPressures = [58, 58, 58];
+    }
+
     if (this.level.id === "magnetic-ore") {
       if (item.id === "repair-puzzle") {
         document.getElementById("screen-repair-puzzle").classList.remove("hidden");
@@ -475,7 +541,7 @@ class Game {
       }
     }
 
-    if (this.level.id === "pressure-facility") {
+    if (this.level.id === "pressure-facility" || this.level.id === "collapsed-plant") {
       if (item.id === "pipe-route") {
         document.getElementById("screen-pipe-puzzle").classList.remove("hidden");
         this.running = false;
@@ -587,6 +653,9 @@ class Game {
       pressure = Math.round(this.chamberPressures.reduce((sum, value) => sum + value, 0) / 3);
     }
     if (this.level.id === "magnetic-ore") pressure = this.pressure;
+    if (this.level.id === "collapsed-plant") {
+      pressure = Math.round(this.chamberPressures.reduce((sum, value) => sum + value, 0) / 3);
+    }
     document.getElementById("pressure-value").textContent = `${Math.round(pressure)}%`;
     document.getElementById("pressure-fill").style.width = `${pressure}%`;
     const chamberGroup = document.getElementById("chamber-pressures");
