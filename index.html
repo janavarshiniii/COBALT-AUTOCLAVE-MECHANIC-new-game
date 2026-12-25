@@ -16,7 +16,7 @@
         <button id="nav-levels" class="nav-btn">🗺️ LEVELS</button>
       </div>
       <div class="nav-center">
-        <span id="nav-current-level" class="nav-level-badge">SECTOR 01</span>
+        <span id="nav-current-level" class="nav-level-badge">ZONE 01 • NEON TUNNEL</span>
       </div>
       <div class="nav-right">
         <div class="lives-row" id="hud-lives" aria-label="Lives">
@@ -29,218 +29,90 @@
 
     <canvas id="gameCanvas" width="1280" height="720"></canvas>
 
-    <!-- Top-Left Mission HUD -->
-    <div id="hud-top-left" class="hud-panel hidden">
-      <div class="hud-header">
-        <span id="hud-level-badge" class="badge-cyan">SECTOR 01</span>
-        <span id="hud-mission-title">MINING ENTRANCE</span>
-        <span id="hud-timer" class="badge-orange hidden">02:00</span>
-      </div>
-      <div id="hud-storyline" class="hud-story"></div>
-      <div id="hud-inventory" class="hud-inventory hidden"></div>
-      <div class="progress-container">
-        <div class="progress-label">
-          <span>MISSION PROGRESS</span>
-          <span id="hud-progress-text">0%</span>
-        </div>
-        <div class="progress-bar-bg">
-          <div id="hud-progress-fill" class="progress-bar-fill"></div>
-        </div>
-      </div>
-      <ul id="hud-objectives" class="objectives-list"></ul>
+    <!-- In-Game Runner Stats HUD -->
+    <div id="hud-stats" class="hud-stats hidden">
+      <div class="stat-pill cyan-pill"><span>DIST</span> <strong id="hud-dist">0m</strong></div>
+      <div class="stat-pill purple-pill"><span>SCORE</span> <strong id="hud-score">0</strong></div>
+      <div class="stat-pill orange-pill"><span>COINS</span> <strong id="hud-coins">0</strong></div>
+      <div class="stat-pill lime-pill"><span>SPEED</span> <strong id="hud-speed">1.0x</strong></div>
     </div>
 
-    <!-- Top-Right Status & Controls -->
-    <div id="hud-top-right" class="hud-panel hidden">
-      <div class="status-row">
-        <span class="status-label">SUIT INTEGRITY</span>
-        <div class="integrity-bar-bg">
-          <div id="hud-integrity-fill" class="integrity-bar-fill"></div>
-        </div>
-      </div>
-      <div class="hud-actions">
-        <button id="btn-flashlight" class="icon-btn active" title="Toggle Flashlight (F)">🔦</button>
-        <button id="btn-mute" class="icon-btn" title="Toggle Audio">🔊</button>
-        <button id="btn-restart" class="icon-btn" title="Restart Sector (R)">↻</button>
-        <button id="btn-pause" class="icon-btn" title="Pause (Esc)">⏸</button>
-      </div>
+    <div id="hud-actions" class="hud-actions hidden">
+      <button id="btn-mute" class="icon-btn" title="Toggle Audio">🔊</button>
+      <button id="btn-restart-hud" class="icon-btn" title="Restart">↻</button>
+      <button id="btn-pause" class="icon-btn" title="Pause">⏸</button>
     </div>
 
-    <!-- Bottom Controls Hint -->
-    <div id="hud-controls" class="hud-controls hidden">
-      <span><kbd>A</kbd><kbd>D</kbd> Move</span>
-      <span><kbd>Shift</kbd> Run</span>
-      <span><kbd>W</kbd>/<kbd>Space</kbd> Jump</span>
-      <span><kbd>E</kbd> Interact</span>
-      <span><kbd>F</kbd> Flashlight</span>
-      <span><kbd>Esc</kbd> Pause</span>
+    <!-- On-Screen Five Movement Controls -->
+    <div id="runner-controls" class="runner-controls hidden">
+      <button id="ctrl-left" class="ctrl-btn left-btn">◀ LEFT</button>
+      <button id="ctrl-forward" class="ctrl-btn forward-btn">▶ FORWARD</button>
+      <button id="ctrl-jump" class="ctrl-btn jump-btn">▲ JUMP</button>
+      <button id="ctrl-slide" class="ctrl-btn slide-btn">▼ SLIDE</button>
+      <button id="ctrl-right" class="ctrl-btn right-btn">RIGHT ▶</button>
     </div>
 
-    <!-- Interaction Prompt -->
-    <div id="interaction-prompt" class="interaction-prompt hidden">
-      <div class="prompt-main">Press <kbd>E</kbd> to <span id="prompt-action-text">Interact</span></div>
-      <div id="prompt-sub-text" class="prompt-sub"></div>
-    </div>
-
-    <!-- Objective / Mechanic Toast Banner -->
-    <div id="toast-banner" class="toast-banner hidden"></div>
-
-    <!-- Machine Calibration / Puzzle Overlay -->
-    <div id="puzzle-overlay" class="puzzle-overlay hidden">
-      <div class="puzzle-box">
-        <div class="puzzle-header">
-          <span id="puzzle-title" class="cyan-text">MACHINE CALIBRATION</span>
-          <span id="puzzle-type-badge" class="badge-orange">TIMING</span>
-        </div>
-        <p id="puzzle-instruction" class="puzzle-inst">Press [E] when the indicator is inside the green zone!</p>
-        <div class="puzzle-bar-track">
-          <div id="puzzle-target-zone" class="puzzle-target-zone"></div>
-          <div id="puzzle-cursor" class="puzzle-cursor"></div>
-        </div>
-        <div class="puzzle-footer">
-          <span id="puzzle-status">CALIBRATING...</span>
-          <span class="muted">Press <kbd>Esc</kbd> to Cancel</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Main Menu Screen (Cinematic 16:9 Landing) -->
-    <div id="screen-start" class="overlay-screen home-screen">
-      <canvas id="homeBgCanvas" width="1280" height="720"></canvas>
-      <div class="home-vignette"></div>
-      <div class="home-layout">
-        <div class="home-left">
-          <div class="title-eyebrow cyan-text">SUBTERRANEAN INDUSTRIAL ADVENTURE</div>
-          <h1 class="home-title-main">COBALT</h1>
-          <div class="home-title-sub">AUTOCLAVE MECHANIC</div>
-          <p class="home-tagline">"DESCEND INTO THE UNKNOWN. RESTORE THE CORE."</p>
-          <div class="home-menu-btns">
-            <button id="btn-start-game" class="menu-btn primary-menu"><span class="menu-index">01</span><span>START GAME</span></button>
-            <button id="btn-continue-game" class="menu-btn orange-menu hidden"><span class="menu-index">01</span><span>CONTINUE</span></button>
-            <button id="btn-open-levels" class="menu-btn"><span class="menu-index">02</span><span>LEVELS</span></button>
-            <button id="btn-open-howto" class="menu-btn"><span class="menu-index">03</span><span>HOW TO PLAY</span></button>
-            <button id="btn-open-settings" class="menu-btn"><span class="menu-index">04</span><span>SETTINGS</span></button>
-            <button id="btn-exit-game" class="menu-btn danger-menu"><span class="menu-index">05</span><span>EXIT GAME</span></button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Settings Screen -->
-    <div id="screen-settings" class="overlay-screen hidden">
-      <div class="modal-card settings-card">
-        <div class="title-eyebrow cyan-text">SYSTEM CONFIGURATION</div>
-        <h2 class="modal-title">SETTINGS</h2>
-        <div class="settings-list">
-          <div class="setting-row">
-            <label for="slider-sound">Sound Volume</label>
-            <input id="slider-sound" type="range" min="0" max="100" value="80" />
-          </div>
-          <div class="setting-row">
-            <label for="slider-music">Music Volume</label>
-            <input id="slider-music" type="range" min="0" max="100" value="60" />
-          </div>
-          <div class="setting-row">
-            <span>Display Mode</span>
-            <button id="btn-fullscreen" class="btn-secondary">TOGGLE FULLSCREEN</button>
-          </div>
-          <div class="setting-row">
-            <span>Controls</span>
-            <span class="muted">WASD/Arrows Move • Space Jump • E Interact • F Light</span>
-          </div>
-        </div>
-        <div class="btn-group">
-          <button id="btn-settings-back" class="btn-primary">BACK</button>
+    <!-- Home Screen -->
+    <div id="screen-start" class="overlay-screen">
+      <div class="home-card">
+        <div class="eyebrow">3-LANE NEON MINING RUNNER</div>
+        <h1 class="home-title">COBALT</h1>
+        <div class="home-subtitle">AUTOCLAVE MECHANIC</div>
+        <p class="home-tagline">Press <strong>FORWARD</strong> to sprint through three glowing underground lanes. Switch lanes, jump, slide, and collect cobalt coins!</p>
+        <div class="menu-buttons">
+          <button id="btn-start-running" class="btn-neon-primary">▶ START RUNNING</button>
+          <button id="btn-open-levels" class="btn-neon-secondary">🗺️ LEVEL SELECTION</button>
+          <button id="btn-open-howto" class="btn-neon-secondary">❓ HOW TO PLAY</button>
         </div>
       </div>
     </div>
 
     <!-- Level Selection Screen -->
     <div id="screen-levels" class="overlay-screen hidden">
-      <div class="modal-card levels-card">
-        <div class="title-eyebrow cyan-text">FACILITY DIRECTORY</div>
-        <h2 class="modal-title">SELECT SECTOR</h2>
-        <div id="level-select-grid" class="level-grid"></div>
-        <div class="btn-group">
-          <button id="btn-levels-back" class="btn-secondary">BACK TO MENU</button>
-        </div>
+      <div class="modal-card">
+        <div class="eyebrow">SELECT MINING ZONE</div>
+        <h2 class="modal-title">LEVEL SELECTION</h2>
+        <div id="level-grid" class="level-grid"></div>
+        <button id="btn-levels-back" class="btn-neon-secondary">BACK</button>
       </div>
     </div>
 
     <!-- How To Play Screen -->
     <div id="screen-howto" class="overlay-screen hidden">
-      <div class="modal-card howto-card">
-        <div class="title-eyebrow orange-text">ENGINEER BRIEFING</div>
+      <div class="modal-card">
+        <div class="eyebrow">RUNNER BRIEFING</div>
         <h2 class="modal-title">HOW TO PLAY</h2>
         <div class="howto-grid">
-          <div class="howto-item">
-            <strong>Movement &amp; Jumping</strong>
-            <p>Use <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> to walk, hold <kbd>Shift</kbd> to run, and press <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> to jump.</p>
+          <div class="howto-box">
+            <strong>▶ FORWARD</strong>
+            <p>You start standing still. Press <strong>FORWARD</strong> (or <kbd>↑</kbd>) to begin running continuously.</p>
           </div>
-          <div class="howto-item">
-            <strong>Machine Interactions</strong>
-            <p>Approach glowing machines and press <kbd>E</kbd>. Timing puzzles require pressing <kbd>E</kbd> inside the green zone.</p>
+          <div class="howto-box">
+            <strong>◀ LEFT / RIGHT ▶</strong>
+            <p>Switch smoothly between the Left, Middle, and Right lanes using buttons or <kbd>←</kbd> / <kbd>→</kbd>.</p>
           </div>
-          <div class="howto-item">
-            <strong>Keys &amp; Access Cards</strong>
-            <p>Collect glowing Power Keys and Access Cards to unlock generators, storage chambers, and core consoles.</p>
+          <div class="howto-box">
+            <strong>▲ JUMP / ▼ SLIDE</strong>
+            <p>Press <strong>JUMP</strong> (<kbd>↑</kbd> / <kbd>Space</kbd>) over low lasers &amp; barriers. Press <strong>SLIDE</strong> (<kbd>↓</kbd>) under overhead pipes.</p>
           </div>
-          <div class="howto-item">
-            <strong>Obstacles &amp; Three-Life System</strong>
-            <p>Avoid steam vents, plasma arcs, and pits. Every level starts with <strong>3 fresh hearts</strong>. Losing all 3 triggers Game Over.</p>
-          </div>
-          <div class="howto-item">
-            <strong>Completing Missions</strong>
-            <p>Collect all Cobalt Ore and activate all sector machines to unlock the Extraction Lift and progress to the next level.</p>
-          </div>
-          <div class="howto-item">
-            <strong>Flashlight &amp; Pause</strong>
-            <p>Press <kbd>F</kbd> to toggle your helmet flashlight, <kbd>R</kbd> to restart, and <kbd>Esc</kbd> to pause.</p>
+          <div class="howto-box">
+            <strong>❤ LIVES &amp; COINS</strong>
+            <p>Collect glowing cobalt coin trails for high scores. Avoid mining trucks &amp; hazards—you have <strong>3 lives</strong>.</p>
           </div>
         </div>
-        <div class="btn-group">
-          <button id="btn-howto-back" class="btn-primary">BACK</button>
-        </div>
+        <button id="btn-howto-back" class="btn-neon-primary">BACK</button>
       </div>
     </div>
 
-    <!-- Pause Menu Screen -->
+    <!-- Pause Screen -->
     <div id="screen-pause" class="overlay-screen hidden">
-      <div class="modal-card pause-card">
-        <div class="title-eyebrow cyan-text">SYSTEMS STANDBY</div>
-        <h2 class="modal-title">GAME PAUSED</h2>
-        <p class="modal-desc">Simulation suspended. Resume operations or redeploy to sector.</p>
-        <div class="btn-group vertical-btns">
-          <button id="btn-resume" class="btn-primary">RESUME MISSION</button>
-          <button id="btn-pause-restart" class="btn-secondary">RESTART SECTOR</button>
-          <button id="btn-pause-menu" class="btn-secondary">MAIN MENU</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Level Complete Screen -->
-    <div id="screen-complete" class="overlay-screen hidden">
-      <div class="modal-card complete-card">
-        <div class="title-eyebrow emerald-text">SECTOR OBJECTIVES COMPLETE</div>
-        <h2 id="complete-title" class="modal-title">SECTOR 01 CLEARED</h2>
-        <p id="complete-summary" class="modal-desc">All systems nominal. Proceeding to deeper strata.</p>
-        <div class="stats-row">
-          <div class="stat-box">
-            <span class="stat-label">TIME</span>
-            <span id="complete-time" class="stat-value">00:00</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">SUIT INTEGRITY</span>
-            <span id="complete-integrity" class="stat-value">100%</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">SYSTEMS ONLINE</span>
-            <span id="complete-systems" class="stat-value">3/3</span>
-          </div>
-        </div>
-        <div class="btn-group">
-          <button id="btn-next-level" class="btn-primary">DESCEND TO NEXT SECTOR</button>
-          <button id="btn-complete-menu" class="btn-secondary">MAIN MENU</button>
+      <div class="modal-card">
+        <div class="eyebrow">SYSTEM STANDBY</div>
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn-neon-primary">▶ RESUME</button>
+          <button id="btn-pause-restart" class="btn-neon-secondary">↻ RESTART</button>
+          <button id="btn-pause-home" class="btn-neon-secondary">🏠 HOME</button>
         </div>
       </div>
     </div>
@@ -248,51 +120,23 @@
     <!-- Game Over Screen -->
     <div id="screen-gameover" class="overlay-screen hidden">
       <div class="modal-card danger-card">
-        <div class="title-eyebrow red-text">CRITICAL HAZARD ALERT</div>
+        <div class="eyebrow pink-text">ALL 3 LIVES LOST</div>
         <h2 class="modal-title">GAME OVER</h2>
-        <p class="modal-desc">All 3 lives lost. Re-deploy to retry this sector with fresh lives.</p>
-        <div class="stats-row">
-          <div class="stat-box">
-            <span class="stat-label">OBJECTIVES</span>
-            <span id="gameover-objectives" class="stat-value">0/0</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">SCORE</span>
-            <span id="gameover-score" class="stat-value">0</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">SECTOR</span>
-            <span id="gameover-sector" class="stat-value">01</span>
-          </div>
+        <div class="gameover-stats">
+          <div class="go-stat"><span>DISTANCE</span><strong id="go-dist">0m</strong></div>
+          <div class="go-stat"><span>SCORE</span><strong id="go-score">0</strong></div>
+          <div class="go-stat"><span>COINS</span><strong id="go-coins">0</strong></div>
+          <div class="go-stat"><span>BEST</span><strong id="go-best">0</strong></div>
         </div>
-        <div class="btn-group">
-          <button id="btn-retry-level" class="btn-danger">RETRY LEVEL</button>
-          <button id="btn-gameover-menu" class="btn-secondary">MAIN MENU</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Final Victory Screen -->
-    <div id="screen-victory" class="overlay-screen hidden">
-      <div class="modal-card victory-card">
-        <div class="title-eyebrow cyan-text">DEEP CORE EXTRACTION COMPLETE</div>
-        <h2 class="modal-title">MISSION ACCOMPLISHED</h2>
-        <p class="modal-desc">
-          You have successfully stabilized all five sectors of the Cobalt Autoclave Mechanic Facility,
-          restoring full autoclave production and securing the central cobalt reactor.
-        </p>
-        <div class="btn-group">
-          <button id="btn-play-again" class="btn-primary">PLAY AGAIN</button>
-          <button id="btn-victory-menu" class="btn-secondary">MAIN MENU</button>
+        <div class="menu-buttons">
+          <button id="btn-restart" class="btn-neon-primary">↻ RESTART</button>
+          <button id="btn-go-home" class="btn-neon-secondary">🏠 HOME</button>
         </div>
       </div>
     </div>
   </div>
 
   <script src="js/audio.js"></script>
-  <script src="js/levels.js"></script>
-  <script src="js/player.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/game.js"></script>
+  <script src="js/runner.js"></script>
 </body>
 </html>
