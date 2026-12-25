@@ -214,7 +214,7 @@ class Renderer {
   }
 
   drawParallaxCavern(ctx, worldWidth) {
-    ctx.fillStyle = '#091526';
+    ctx.fillStyle = '#0b1028';
     for (let x = 0; x < worldWidth; x += 260) {
       ctx.beginPath();
       ctx.moveTo(x, 720);
@@ -225,7 +225,7 @@ class Renderer {
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(157, 124, 255, 0.24)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(x + 80, 220);
@@ -236,18 +236,19 @@ class Renderer {
   }
 
   drawBackgroundPipes(ctx, worldWidth) {
+    const theme = this.currentTheme || this.getTheme({ theme: 'entrance' });
     // Transparent pipe housings
-    ctx.fillStyle = '#112034';
+    ctx.fillStyle = '#15152f';
     ctx.fillRect(0, 110, worldWidth, 16);
     ctx.fillRect(0, 134, worldWidth, 10);
 
     // Animated flowing coolant / cobalt energy liquid inside pipes
     const flowOffset = (this.time * 75) % 80;
-    ctx.fillStyle = 'rgba(0, 229, 255, 0.26)';
+    ctx.fillStyle = `${theme.primary}55`;
     for (let x = -80; x < worldWidth + 80; x += 80) {
       ctx.fillRect(x + flowOffset, 115, 42, 6);
     }
-    ctx.fillStyle = 'rgba(245, 130, 32, 0.24)';
+    ctx.fillStyle = `${theme.secondary}55`;
     for (let x = -80; x < worldWidth + 80; x += 80) {
       ctx.fillRect(x - flowOffset + 80, 137, 36, 4);
     }
@@ -345,6 +346,8 @@ class Renderer {
   drawProp(ctx, prop) {
     const theme = this.currentTheme || this.getTheme({ theme: 'entrance' });
     ctx.save();
+    ctx.shadowColor = theme.primary;
+    ctx.shadowBlur = 8;
     if (prop.type === 'fan') {
       // Rotating Industrial Ventilation Fan
       const cx = prop.x;
@@ -421,6 +424,26 @@ class Renderer {
       ctx.fillStyle = theme.secondary;
       ctx.fillRect(prop.x + 7, prop.y + 54, 22 + Math.sin(this.time * 5) * 6, 3);
       ctx.restore();
+
+      // Animated holographic control screen
+      ctx.save();
+      ctx.translate(prop.x + 22, prop.y - 18);
+      ctx.globalAlpha = 0.62 + 0.38 * Math.sin(this.time * 3);
+      ctx.fillStyle = `${theme.primary}24`;
+      ctx.strokeStyle = theme.primary;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-18, -30, 36, 28, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = theme.secondary;
+      ctx.beginPath();
+      ctx.moveTo(-12, -16);
+      ctx.lineTo(-5, -21);
+      ctx.lineTo(2, -12);
+      ctx.lineTo(12, -20);
+      ctx.stroke();
+      ctx.restore();
     } else if (prop.type === 'rack') {
       // Cobalt Storage Rack
       ctx.fillStyle = '#283546';
@@ -442,21 +465,26 @@ class Renderer {
     } else if (prop.type === 'core') {
       // Central Cobalt Core (Level 5)
       const pulse = 0.65 + 0.35 * Math.sin(this.time * 4);
-      ctx.fillStyle = `rgba(0, 229, 255, ${0.2 * pulse})`;
+      ctx.fillStyle = `${theme.crystal}${Math.round(51 * pulse).toString(16).padStart(2, '0')}`;
+      ctx.shadowBlur = 35;
+      ctx.shadowColor = theme.crystal;
       ctx.beginPath();
       ctx.arc(prop.x + 60, prop.y + 100, 95, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#1e293b';
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#211a3f';
       ctx.fillRect(prop.x, prop.y, 120, 220);
-      ctx.strokeStyle = '#00e5ff';
+      ctx.strokeStyle = theme.crystal;
       ctx.lineWidth = 3;
       ctx.strokeRect(prop.x, prop.y, 120, 220);
 
-      ctx.fillStyle = `rgba(0, 229, 255, ${0.75 * pulse})`;
+      ctx.fillStyle = theme.crystal;
+      ctx.globalAlpha = 0.75 * pulse;
       ctx.beginPath();
       ctx.arc(prop.x + 60, prop.y + 100, 36, 0, Math.PI * 2);
       ctx.fill();
+      ctx.globalAlpha = 1;
     }
     ctx.restore();
   }
@@ -527,27 +555,34 @@ class Renderer {
   drawBarrier(ctx, b) {
     const theme = this.currentTheme || this.getTheme({ theme: 'entrance' });
     if (b.open) {
-      ctx.fillStyle = theme.accent;
-      ctx.shadowBlur = 12;
+      ctx.fillStyle = `${theme.accent}55`;
+      ctx.shadowBlur = 18;
       ctx.shadowColor = theme.accent;
-      ctx.fillRect(b.x, b.y, b.w, 6);
-      ctx.fillRect(b.x, b.y + b.h - 6, b.w, 6);
+      ctx.fillRect(b.x - 8, b.y, b.w + 16, 5);
+      ctx.fillRect(b.x - 8, b.y + b.h - 5, b.w + 16, 5);
       ctx.shadowBlur = 0;
       return;
     }
 
     const pulse = 0.65 + 0.35 * Math.sin(this.time * 10);
-    ctx.fillStyle = `rgba(239, 68, 68, ${0.25 * pulse})`;
-    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.save();
+    ctx.fillStyle = `${theme.secondary}${Math.round(70 * pulse).toString(16).padStart(2, '0')}`;
+    ctx.shadowBlur = 22;
+    ctx.shadowColor = theme.secondary;
+    ctx.fillRect(b.x + 4, b.y, b.w - 8, b.h);
+    ctx.restore();
 
-    ctx.strokeStyle = `rgba(239, 68, 68, ${0.85 * pulse})`;
-    ctx.lineWidth = 2;
-    for (let ly = b.y + 10; ly < b.y + b.h - 6; ly += 14) {
+    ctx.strokeStyle = theme.primary;
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = theme.primary;
+    ctx.lineWidth = 3;
+    for (let ly = b.y + 8; ly < b.y + b.h - 4; ly += 12) {
       ctx.beginPath();
-      ctx.moveTo(b.x + 2, ly);
-      ctx.lineTo(b.x + b.w - 2, ly);
+      ctx.moveTo(b.x - 4, ly);
+      ctx.quadraticCurveTo(b.x + b.w / 2, ly + Math.sin(this.time * 8 + ly) * 5, b.x + b.w + 4, ly);
       ctx.stroke();
     }
+    ctx.shadowBlur = 0;
 
     ctx.fillStyle = '#334155';
     ctx.fillRect(b.x - 2, b.y, b.w + 4, 8);
@@ -566,11 +601,13 @@ class Renderer {
     }
 
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 8);
-    ctx.fillStyle = `rgba(239, 68, 68, ${0.4 + pulse * 0.5})`;
+    ctx.fillStyle = `${theme.secondary}${Math.round((0.45 + pulse * 0.5) * 255).toString(16).padStart(2, '0')}`;
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = theme.secondary;
     ctx.fillRect(h.x + 4, h.y + 4, h.w - 8, h.h - 12);
 
-    ctx.strokeStyle = '#fca5a5';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(h.x + 6, h.y + h.h - 8);
     ctx.lineTo(h.x + h.w / 2, h.y + 6 + Math.sin(this.time * 20) * 4);
@@ -610,9 +647,11 @@ class Renderer {
       ctx.arc(m.x + m.w / 2, m.y + m.h / 2 - 2, 14, 0, Math.PI * 2);
       ctx.fill();
     } else if (m.type === 'lift') {
-      ctx.fillStyle = active ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.15)';
+      ctx.fillStyle = active ? `${theme.accent}38` : '#ff4fd828';
+      ctx.shadowBlur = active ? 20 : 8;
+      ctx.shadowColor = active ? theme.accent : '#ff4fd8';
       ctx.fillRect(m.x + 8, m.y + 8, m.w - 16, m.h - 16);
-      ctx.fillStyle = active ? '#10b981' : '#ef4444';
+      ctx.fillStyle = active ? theme.accent : '#ff4fd8';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(active ? 'LIFT READY' : 'LOCKED', m.x + m.w / 2, m.y + m.h / 2);
@@ -633,9 +672,13 @@ class Renderer {
 
   drawMovingPlatform(ctx, mp) {
     this.drawPlatform(ctx, mp);
-    ctx.fillStyle = '#00e5ff';
+    const theme = this.currentTheme || this.getTheme({ theme: 'entrance' });
+    ctx.fillStyle = theme.primary;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = theme.primary;
     ctx.fillRect(mp.x + 8, mp.y + mp.h - 4, 18, 3);
     ctx.fillRect(mp.x + mp.w - 26, mp.y + mp.h - 4, 18, 3);
+    ctx.shadowBlur = 0;
   }
 
   drawCheckpoint(ctx, cp) {
@@ -680,6 +723,8 @@ class Renderer {
 
     ctx.save();
     ctx.fillStyle = `${theme.crystal}33`;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = theme.crystal;
     ctx.beginPath();
     ctx.arc(cx, cy, 16, 0, Math.PI * 2);
     ctx.fill();

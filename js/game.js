@@ -672,7 +672,9 @@ class Game {
     // Blinking red industrial warning lights
     const warnOn = Math.sin(t * 4.5) > 0;
     [680, 1180].forEach((lx) => {
-      ctx.fillStyle = warnOn ? 'rgba(239, 68, 68, 0.9)' : 'rgba(127, 29, 29, 0.5)';
+      ctx.fillStyle = warnOn ? (lx === 680 ? '#ff4fd8' : '#dfff37') : 'rgba(127, 29, 29, 0.5)';
+      ctx.shadowBlur = warnOn ? 18 : 0;
+      ctx.shadowColor = ctx.fillStyle;
       ctx.beginPath();
       ctx.arc(lx, 126, 5, 0, Math.PI * 2);
       ctx.fill();

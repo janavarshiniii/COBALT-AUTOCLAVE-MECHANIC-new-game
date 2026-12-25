@@ -1629,3 +1629,37 @@ body {
     transform: translateY(0) scale(1);
   }
 }
+
+.complete-card,
+.victory-card {
+  border-color: rgba(223, 255, 55, 0.42);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(223, 255, 55, 0.12), transparent 30%),
+    linear-gradient(145deg, rgba(22, 31, 58, 0.94), rgba(18, 10, 49, 0.96));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72), 0 0 48px rgba(223, 255, 55, 0.12);
+}
+
+.danger-card,
+.screen-gameover {
+  border-color: rgba(255, 79, 135, 0.48);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 79, 135, 0.13), transparent 34%),
+    linear-gradient(145deg, rgba(52, 14, 44, 0.94), rgba(12, 8, 32, 0.96));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72), 0 0 48px rgba(255, 79, 135, 0.12);
+}
+
+.pause-card {
+  border-color: rgba(57, 234, 255, 0.38);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(57, 234, 255, 0.12), transparent 32%),
+    linear-gradient(145deg, rgba(18, 25, 58, 0.94), rgba(17, 8, 48, 0.96));
+}
+
+.stat-box {
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.035);
+}
+
+.stat-value {
+  color: #dfff37;
+  text-shadow: 0 0 14px rgba(223, 255, 55, 0.28);
+}
