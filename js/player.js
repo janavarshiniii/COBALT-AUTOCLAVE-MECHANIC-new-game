@@ -274,12 +274,23 @@ class Player {
     ctx.restore();
 
     // Oxygen / Power Backpack
-    ctx.fillStyle = '#475569';
+    const packGrad = ctx.createLinearGradient(-17, -43, -7, -18);
+    packGrad.addColorStop(0, '#71839a');
+    packGrad.addColorStop(0.45, '#33475d');
+    packGrad.addColorStop(1, '#17283d');
+    ctx.fillStyle = packGrad;
     ctx.beginPath();
-    ctx.roundRect(-15, -40, 9, 21, 3);
+    ctx.roundRect(-17, -43, 11, 27, 4);
     ctx.fill();
+    ctx.strokeStyle = '#8493a8';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.fillStyle = '#00e5ff';
-    ctx.fillRect(-13, -36, 4, 11);
+    ctx.beginPath();
+    ctx.roundRect(-14, -38, 5, 14, 2);
+    ctx.fill();
+    ctx.fillStyle = '#f58220';
+    ctx.fillRect(-14, -21, 5, 3);
 
     // Torso (Mining Engineer Uniform)
     const torsoGrad = ctx.createLinearGradient(-10, -42, 10, -16);
@@ -296,11 +307,22 @@ class Player {
     ctx.stroke();
 
     // High-Vis Safety Vest Stripes & Tool Belt
+    ctx.fillStyle = '#ffb44a';
+    ctx.beginPath();
+    ctx.moveTo(-9, -38);
+    ctx.lineTo(9, -38);
+    ctx.lineTo(7, -34);
+    ctx.lineTo(-7, -34);
+    ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = '#f58220';
-    ctx.fillRect(-9, -38, 18, 4);
-    ctx.fillRect(-9, -26, 18, 3);
+    ctx.fillRect(-8, -27, 16, 3);
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(-10, -21, 20, 3); // Metallic tool belt
+    ctx.fillStyle = '#dce7f2';
+    ctx.beginPath();
+    ctx.roundRect(-2, -20, 4, 4, 1);
+    ctx.fill();
     ctx.fillStyle = '#00e5ff';
     ctx.fillRect(-3, -34, 6, 5);
 
@@ -318,16 +340,21 @@ class Player {
 
     // Mining Helmet
     const helmetGrad = ctx.createLinearGradient(-10, -62, 10, -48);
-    helmetGrad.addColorStop(0, '#fb923c');
-    helmetGrad.addColorStop(1, '#c2410c');
+    helmetGrad.addColorStop(0, '#ffb44a');
+    helmetGrad.addColorStop(0.5, '#f59e0b');
+    helmetGrad.addColorStop(1, '#9a3412');
     ctx.fillStyle = helmetGrad;
     ctx.beginPath();
     ctx.arc(0, -51, 10.5, Math.PI, 0);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#ea580c';
+    ctx.fillStyle = '#b45309';
     ctx.beginPath();
     ctx.roundRect(-11, -52, 23, 3.5, 1.5);
+    ctx.fill();
+    ctx.fillStyle = '#ffdc91';
+    ctx.beginPath();
+    ctx.roundRect(-7, -59, 14, 3, 1);
     ctx.fill();
 
     // Headlamp & Volumetric Beam

@@ -251,6 +251,30 @@ class Renderer {
   }
 
   drawLevelDecor(ctx, level) {
+    // Themed overhead structures and dense industrial framing
+    ctx.save();
+    ctx.fillStyle = 'rgba(58, 74, 96, 0.72)';
+    ctx.fillRect(0, 86, level.width, 10);
+    ctx.fillStyle = '#0d1726';
+    ctx.fillRect(0, 96, level.width, 18);
+    ctx.strokeStyle = 'rgba(101, 239, 255, 0.16)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 92);
+    ctx.lineTo(level.width, 92);
+    ctx.stroke();
+    ctx.restore();
+
+    // Repeating structural bays make the facility feel enclosed and mechanical
+    for (let x = 40; x < level.width; x += 230) {
+      ctx.fillStyle = '#172438';
+      ctx.fillRect(x, 108, 18, 540);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(x - 5, 108, 28, 8);
+      ctx.fillStyle = 'rgba(0,229,255,0.12)';
+      ctx.fillRect(x + 4, 116, 3, 532);
+    }
+
     for (let x = 180; x < level.width; x += 380) {
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(x - 14, 0, 28, 18);

@@ -628,6 +628,43 @@ class Game {
       ctx.fillRect(x + flow, 137, 48, 8);
     }
 
+    // Deep-layer structural ribs and illuminated processing rigs
+    ctx.fillStyle = '#101c2d';
+    ctx.fillRect(640, 180, 18, 440);
+    ctx.fillRect(1188, 150, 18, 470);
+    ctx.fillStyle = '#314258';
+    ctx.fillRect(632, 174, 34, 12);
+    ctx.fillRect(1180, 144, 34, 12);
+
+    ctx.save();
+    ctx.translate(820, 440);
+    const tankPulse = 0.55 + 0.45 * Math.sin(t * 2.2);
+    ctx.fillStyle = '#18283a';
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 88, 180, 18);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(101, 239, 255, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = `rgba(0,229,255,${0.12 + tankPulse * 0.14})`;
+    ctx.fillRect(14, 44, 60, 122);
+    ctx.fillStyle = '#65efff';
+    ctx.fillRect(14, 150 - tankPulse * 38, 60, 3);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(1125, 390);
+    ctx.fillStyle = '#26384d';
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 74, 230, 10);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(157,124,255,0.16)';
+    ctx.fillRect(10, 32, 54, 166);
+    ctx.strokeStyle = '#9d7cff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 32, 54, 166);
+    ctx.restore();
+
     // Blinking red industrial warning lights
     const warnOn = Math.sin(t * 4.5) > 0;
     [680, 1180].forEach((lx) => {
