@@ -1,10 +1,18 @@
 // COBALT AUTOCLAVE MECHANIC — True 3D (Three.js) Three-Lane Endless Runner
 const ZONES = [
-  { id: 1, name: 'LEVEL 1 • ENTRY SHAFT', accent: 0x38bdf8, baseSpeed: 10.5, goalCoins: 30, exitName: 'Entry Shaft Exit' },
+  { id: 1, name: 'LEVEL 1 • COBALT MINE', accent: 0x38bdf8, baseSpeed: 10.5, goalCoins: 30, exitName: 'Cobalt Mine Exit' },
   { id: 2, name: 'LEVEL 2 • CRYSTAL TUNNEL', accent: 0x60a5fa, baseSpeed: 12.0, goalCoins: 50, exitName: 'Crystal Tunnel Exit' },
-  { id: 3, name: 'LEVEL 3 • ORE PROCESSING', accent: 0xf59e0b, baseSpeed: 13.5, goalCoins: 70, exitName: 'Ore Processing Exit' },
-  { id: 4, name: 'LEVEL 4 • AUTOCLAVE BAY', accent: 0xfb923c, baseSpeed: 15.0, goalCoins: 90, exitName: 'Autoclave Bay Exit' },
-  { id: 5, name: 'LEVEL 5 • DEEP CORE', accent: 0x10b981, baseSpeed: 16.5, goalCoins: 120, exitName: 'Deep Core Exit' }
+  { id: 3, name: 'LEVEL 3 • INDUSTRIAL PROCESSING ZONE', accent: 0xf59e0b, baseSpeed: 13.5, goalCoins: 70, exitName: 'Processing Zone Exit' },
+  { id: 4, name: 'LEVEL 4 • DEEP ENERGY FACTORY', accent: 0xfb923c, baseSpeed: 15.0, goalCoins: 90, exitName: 'Energy Factory Exit' },
+  { id: 5, name: 'LEVEL 5 • UNDERGROUND CORE', accent: 0x10b981, baseSpeed: 16.5, goalCoins: 120, exitName: 'Underground Core Exit' }
+];
+
+const POWERUP_TYPES = [
+  { id: 'magnet', label: 'COIN MAGNET', color: 0x38bdf8, duration: 8 },
+  { id: 'superjump', label: 'SUPER JUMP', color: 0xa855f7, duration: 8 },
+  { id: 'speed', label: 'SPEED BOOST', color: 0xf59e0b, duration: 6 },
+  { id: 'shield', label: 'PROTECTIVE SHIELD', color: 0x10b981, duration: 10 },
+  { id: 'double', label: 'DOUBLE COINS (2x)', color: 0xfbbf24, duration: 8 }
 ];
 
 const LANE_X = [-3.0, 0, 3.0];
@@ -37,6 +45,9 @@ class CobaltRunner3D {
     // 3D collections
     this.obstacles = [];
     this.collectibles = [];
+    this.powerups = [];
+    this.activePowerup = null; // { id, label, timer }
+    this.powerupTimer = 6.5;
     this.arches = [];
     this.exitGateMesh = null;
     this.spawnTimer = 1.2;
@@ -323,9 +334,12 @@ class CobaltRunner3D {
   clearEntities() {
     this.obstacles.forEach((o) => this.scene.remove(o.mesh));
     this.collectibles.forEach((c) => this.scene.remove(c.mesh));
+    this.powerups.forEach((p) => this.scene.remove(p.mesh));
     if (this.exitGateMesh) this.scene.remove(this.exitGateMesh);
     this.obstacles = [];
     this.collectibles = [];
+    this.powerups = [];
+    this.activePowerup = null;
     this.exitGateMesh = null;
   }
 
@@ -375,7 +389,7 @@ class CobaltRunner3D {
     if (this.state !== 'playing' || !this.isRunning || this.isJumping) return;
     this.isJumping = true;
     this.slideTimer = 0;
-    this.jumpVy = 14.5;
+    this.jumpVy = this.activePowerup && this.activePowerup.id === 'superjump' ? 20.5 : 14.5;
     window.soundManager.playJump();
   }
   slide() {
@@ -412,6 +426,15 @@ class CobaltRunner3D {
       h.classList.toggle('full', i < this.lives);
       h.classList.toggle('empty', i >= this.lives);
     });
+    const puEl = document.getElementById('powerup-indicator');
+    if (puEl) {
+      if (this.activePowerup) {
+        puEl.classList.remove('hidden');
+        puEl.textContent = `⚡ ${this.activePowerup.label}: ${Math.ceil(this.activePowerup.timer)}s`;
+      } else {
+        puEl.classList.add('hidden');
+      }
+    }
   }
 
   spawnObstacle() {
@@ -487,6 +510,18 @@ class CobaltRunner3D {
     }
   }
 
+  spawnPowerup() {
+    const lane = Math.floor(Math.random() * 3);
+    const def = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+    const mesh = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(0.36, 0.12, 48, 8),
+      new THREE.MeshStandardMaterial({ color: def.color, emissive: def.color, emissiveIntensity: 0.75, metalness: 0.5, roughness: 0.2 })
+    );
+    mesh.position.set(LANE_X[lane], 1.25, -78);
+    this.scene.add(mesh);
+    this.powerups.push({ lane, mesh, def, collected: false });
+  }
+
   update(dt) {
     // Smooth lane & jump physics
     this.visualX += (LANE_X[this.lane] - this.visualX) * Math.min(1, dt * 12);
@@ -515,7 +550,33 @@ class CobaltRunner3D {
 
     this.distance += this.speed * dt * 1.4;
     this.score += this.speed * dt * 0.8;
-    this.speed = Math.min(20, ZONES[this.zoneIdx].baseSpeed + this.distance * 0.008);
+    const boostMult = this.activePowerup && this.activePowerup.id === 'speed' ? 1.45 : 1.0;
+    this.speed = Math.min(24, (ZONES[this.zoneIdx].baseSpeed + this.distance * 0.008) * boostMult);
+
+    if (this.activePowerup) {
+      this.activePowerup.timer -= dt;
+      if (this.activePowerup.timer <= 0) this.activePowerup = null;
+    }
+
+    // Power-up spawning & collection
+    this.powerupTimer -= dt;
+    if (this.powerupTimer <= 0) {
+      this.spawnPowerup();
+      this.powerupTimer = 11.5;
+    }
+    for (let i = this.powerups.length - 1; i >= 0; i--) {
+      const pu = this.powerups[i];
+      pu.mesh.position.z += this.speed * dt;
+      pu.mesh.rotation.y += dt * 3;
+      const z = pu.mesh.position.z;
+      if (z > 8 || pu.collected) { this.scene.remove(pu.mesh); this.powerups.splice(i, 1); continue; }
+      if (z > -1.4 && z < 1.4 && Math.abs(this.visualX - LANE_X[pu.lane]) < 1.4) {
+        pu.collected = true;
+        this.activePowerup = { id: pu.def.id, label: pu.def.label, timer: pu.def.duration };
+        this.showHint(`POWER-UP: ${pu.def.label}!`, '#fbbf24');
+        window.soundManager.playInteract();
+      }
+    }
 
     // Move tunnel arches
     for (const a of this.arches) {
@@ -549,13 +610,20 @@ class CobaltRunner3D {
         const dodged = (o.req === 'jump' && this.jumpY > 1.0) || (o.req === 'slide' && this.slideTimer > 0);
         if (!dodged && this.invulnTimer <= 0) {
           o.hit = true;
-          this.lives--;
-          this.invulnTimer = 1.5;
-          window.soundManager.playHurt();
-          this.wrapperEl.classList.remove('damage-flash');
-          void this.wrapperEl.offsetWidth;
-          this.wrapperEl.classList.add('damage-flash');
-          if (this.lives <= 0) this.triggerGameOver();
+          if (this.activePowerup && this.activePowerup.id === 'shield') {
+            this.activePowerup = null;
+            this.invulnTimer = 1.0;
+            this.showHint('SHIELD ABSORBED HIT!', '#10b981');
+            window.soundManager.playInteract();
+          } else {
+            this.lives--;
+            this.invulnTimer = 1.5;
+            window.soundManager.playHurt();
+            this.wrapperEl.classList.remove('damage-flash');
+            void this.wrapperEl.offsetWidth;
+            this.wrapperEl.classList.add('damage-flash');
+            if (this.lives <= 0) this.triggerGameOver();
+          }
         }
       }
     }
@@ -567,10 +635,17 @@ class CobaltRunner3D {
       c.mesh.rotation.y += dt * 3.2;
       const z = c.mesh.position.z;
       if (z > 8 || c.collected) { this.scene.remove(c.mesh); this.collectibles.splice(i, 1); continue; }
-      if (z > -1.4 && z < 1.4 && Math.abs(this.visualX - LANE_X[c.lane]) < 1.4) {
+      if (this.activePowerup && this.activePowerup.id === 'magnet' && z > -16 && z < 2) {
+        c.mesh.position.x += (this.visualX - c.mesh.position.x) * Math.min(1, dt * 14);
+      }
+      const inRange = (this.activePowerup && this.activePowerup.id === 'magnet')
+        ? Math.abs(this.visualX - c.mesh.position.x) < 2.2
+        : Math.abs(this.visualX - LANE_X[c.lane]) < 1.4;
+      if (z > -1.4 && z < 1.4 && inRange) {
         c.collected = true;
-        this.coins++;
-        this.score += c.pts;
+        const mult = this.activePowerup && this.activePowerup.id === 'double' ? 2 : 1;
+        this.coins += mult;
+        this.score += c.pts * mult;
         window.soundManager.playCollect();
       }
     }
