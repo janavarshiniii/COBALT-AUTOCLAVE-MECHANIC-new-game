@@ -32,12 +32,15 @@ class Player {
     this.inventory = new Set();
     this.respawnX = x;
     this.respawnY = y;
+    this.stepTimer = 0;
+    this.landTimer = 0;
   }
 
   update(dt, keys, level) {
     this.idleCycle += dt * 3;
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
     if (this.interactingTimer > 0) this.interactingTimer -= dt;
+    if (this.landTimer > 0) this.landTimer -= dt;
 
     let moveDir = 0;
     if (keys['ArrowLeft'] || keys['KeyA']) moveDir -= 1;
@@ -56,6 +59,11 @@ class Player {
       }
       if (this.onGround) {
         this.walkCycle += dt * (this.isRunning ? 15 : 10);
+        this.stepTimer -= dt;
+        if (this.stepTimer <= 0) {
+          window.soundManager.playFootstep();
+          this.stepTimer = this.isRunning ? 0.22 : 0.34;
+        }
       }
     } else {
       const friction = this.onSlippery ? Math.pow(0.25, dt) : Math.pow(0.001, dt);
@@ -110,11 +118,18 @@ class Player {
 
     if (!wasOnGround && this.onGround && this.vy >= 0) {
       window.soundManager.playLand();
+      this.landTimer = 0.14;
     }
   }
 
   triggerJump() {
     this.jumpBuffer = 0.12;
+  }
+
+  releaseJump() {
+    if (this.vy < -240) {
+      this.vy *= 0.52;
+    }
   }
 
   triggerInteractAnim() {

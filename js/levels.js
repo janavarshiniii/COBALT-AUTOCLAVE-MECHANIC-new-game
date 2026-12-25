@@ -5,7 +5,7 @@ function createLevels() {
     {
       id: 1,
       badge: 'SECTOR 01',
-      title: 'MINING ENTRANCE',
+      title: 'THE FORGOTTEN MINE',
       difficulty: 'Easy',
       story: 'Find the Power Key, cross the conveyor gaps, and activate the main generator & relay.',
       summary: 'Generator room online. Entry conveyor systems and mining drills operational.',
@@ -59,7 +59,7 @@ function createLevels() {
     {
       id: 2,
       badge: 'SECTOR 02',
-      title: 'COOLANT PROCESSING BAY',
+      title: 'THE COOLANT COMPLEX',
       difficulty: 'Easy-Medium',
       story: 'Navigate slippery coolant floors, open Valves 1 → 2 → 3 in order, and balance pressure.',
       summary: 'Coolant tanks stabilized and high-pressure pipelines routed to lower strata.',
@@ -117,7 +117,7 @@ function createLevels() {
     {
       id: 3,
       badge: 'SECTOR 03',
-      title: 'SAMPLE RECOVERY ZONE',
+      title: 'THE SEALED LABORATORY',
       difficulty: 'Medium',
       story: 'Collect 3 Access Cards, bypass timed Security Scanners, and recover the Cobalt Samples.',
       summary: 'All 3 Access Cards verified and cobalt specimens safely transported.',
@@ -182,7 +182,7 @@ function createLevels() {
     {
       id: 4,
       badge: 'SECTOR 04',
-      title: 'AUTOCLAVE CHAMBER',
+      title: 'THE AUTOCLAVE FACILITY',
       difficulty: 'Medium-Hard',
       story: 'Beat the timer! Dodge timed steam vents and synchronize both Autoclave Chambers.',
       summary: 'Dual autoclave chambers synchronized before thermal overload.',
@@ -247,7 +247,7 @@ function createLevels() {
     {
       id: 5,
       badge: 'SECTOR 05',
-      title: 'DEEP CORE FACILITY',
+      title: 'THE DEEP CORE',
       difficulty: 'Hard',
       story: 'Activate 3 Stabiliser Units, unlock the Core Key, and stabilize the Central Cobalt Core!',
       summary: 'Central Cobalt Core stabilized. Full facility power and extraction achieved.',

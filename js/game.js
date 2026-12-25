@@ -241,6 +241,9 @@ class Game {
 
     window.addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
+      if (this.state === 'playing' && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) {
+        this.player.releaseJump();
+      }
     });
   }
 
@@ -391,10 +394,19 @@ class Game {
   activateMachine(m) {
     m.activated = true;
     window.soundManager.playInteract();
+    this.renderer.spawnSparks(m.x + m.w / 2, m.y + m.h / 2, 16, '#10b981');
+    if (m.type === 'autoclave') {
+      this.renderer.spawnSteam(m.x + m.w / 2, m.y, 10);
+      window.soundManager.playSteam();
+    }
 
     if (m.opensBarrier) {
       const barrier = this.level.barriers.find((b) => b.id === m.opensBarrier);
-      if (barrier) barrier.open = true;
+      if (barrier) {
+        barrier.open = true;
+        window.soundManager.playDoorUnlock();
+        this.renderer.spawnSparks(barrier.x + barrier.w / 2, barrier.y + barrier.h / 2, 14, '#00e5ff');
+      }
     }
 
     this.checkLiftUnlock();

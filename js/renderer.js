@@ -12,6 +12,41 @@ class Renderer {
       speedY: -6 - Math.random() * 14,
       alpha: 0.15 + Math.random() * 0.45
     }));
+
+    this.particles = [];
+  }
+
+  spawnSparks(x, y, count = 12, color = '#00e5ff') {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 60 + Math.random() * 180;
+      this.particles.push({
+        type: 'spark',
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        life: 0.35 + Math.random() * 0.3,
+        maxLife: 0.65,
+        r: 1.5 + Math.random() * 2,
+        color
+      });
+    }
+  }
+
+  spawnSteam(x, y, count = 4) {
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        type: 'steam',
+        x: x + (Math.random() - 0.5) * 24,
+        y,
+        vx: (Math.random() - 0.5) * 24,
+        vy: -35 - Math.random() * 45,
+        life: 0.7 + Math.random() * 0.5,
+        maxLife: 1.2,
+        r: 6 + Math.random() * 8,
+        color: '#cbd5e1'
+      });
+    }
   }
 
   update(dt) {
@@ -22,6 +57,19 @@ class Renderer {
         d.y = 720;
         d.x = Math.random() * 2400;
       }
+    }
+
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.type === 'spark') p.vy += 320 * dt;
+      if (p.type === 'steam') p.r += 10 * dt;
     }
   }
 
@@ -116,6 +164,18 @@ class Renderer {
       ctx.fill();
     }
 
+    // Active Steam & Spark Particles
+    for (const p of this.particles) {
+      const a = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = p.type === 'steam' ? a * 0.28 : a;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     ctx.restore();
 
     // 5. Atmospheric Vignette
@@ -149,9 +209,21 @@ class Renderer {
   }
 
   drawBackgroundPipes(ctx, worldWidth) {
+    // Transparent pipe housings
     ctx.fillStyle = '#112034';
     ctx.fillRect(0, 110, worldWidth, 16);
     ctx.fillRect(0, 134, worldWidth, 10);
+
+    // Animated flowing coolant / cobalt energy liquid inside pipes
+    const flowOffset = (this.time * 75) % 80;
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.26)';
+    for (let x = -80; x < worldWidth + 80; x += 80) {
+      ctx.fillRect(x + flowOffset, 115, 42, 6);
+    }
+    ctx.fillStyle = 'rgba(245, 130, 32, 0.24)';
+    for (let x = -80; x < worldWidth + 80; x += 80) {
+      ctx.fillRect(x - flowOffset + 80, 137, 36, 4);
+    }
 
     ctx.fillStyle = '#7c3f16';
     for (let x = 80; x < worldWidth; x += 220) {

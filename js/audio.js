@@ -48,6 +48,23 @@ class SoundManager {
     this.playTone(110, 0.08, 'sine', 0.1, 55);
   }
 
+  playFootstep() {
+    this.playTone(85 + Math.random() * 25, 0.035, 'triangle', 0.04, 45);
+  }
+
+  playDoorUnlock() {
+    this.playTone(320, 0.12, 'square', 0.06, 480);
+    setTimeout(() => this.playTone(520, 0.18, 'sine', 0.09, 640), 90);
+  }
+
+  playSteam() {
+    this.playTone(180, 0.22, 'sawtooth', 0.025, 90);
+  }
+
+  playAlarm() {
+    this.playTone(620, 0.14, 'square', 0.05, 520);
+  }
+
   playFlashlight() {
     this.playTone(900, 0.04, 'square', 0.05, 600);
   }
