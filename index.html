@@ -33,9 +33,23 @@
     <div id="hud-stats" class="hud-stats hidden">
       <div class="stat-pill cyan-pill"><span>DIST</span> <strong id="hud-dist">0m</strong></div>
       <div class="stat-pill purple-pill"><span>SCORE</span> <strong id="hud-score">0</strong></div>
-      <div class="stat-pill orange-pill"><span>COINS</span> <strong id="hud-coins">0</strong></div>
-      <div class="stat-pill lime-pill"><span>SPEED</span> <strong id="hud-speed">1.0x</strong></div>
+      <div class="stat-pill orange-pill"><span>COINS</span> <strong id="hud-coins">0/30</strong></div>
+      <div class="stat-pill lime-pill"><span>LEFT</span> <strong id="hud-remaining">30</strong></div>
     </div>
+
+    <!-- Mission Progress Bar -->
+    <div id="mission-bar-wrap" class="mission-bar-wrap hidden">
+      <div class="mission-bar-label">
+        <span id="mission-text">COLLECT 30 COINS</span>
+        <span id="mission-pct">0%</span>
+      </div>
+      <div class="mission-bar-track">
+        <div id="mission-bar-fill" class="mission-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Neon Gameplay Hint Panel -->
+    <div id="hint-panel" class="hint-panel hidden"></div>
 
     <div id="hud-actions" class="hud-actions hidden">
       <button id="btn-mute" class="icon-btn" title="Toggle Audio">🔊</button>
@@ -113,6 +127,23 @@
           <button id="btn-resume" class="btn-neon-primary">▶ RESUME</button>
           <button id="btn-pause-restart" class="btn-neon-secondary">↻ RESTART</button>
           <button id="btn-pause-home" class="btn-neon-secondary">🏠 HOME</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Screen -->
+    <div id="screen-complete" class="overlay-screen hidden">
+      <div class="modal-card">
+        <div class="eyebrow" style="color: var(--lime);">EXIT GATE REACHED</div>
+        <h2 id="complete-title" class="modal-title">LEVEL 1 CLEARED!</h2>
+        <div class="gameover-stats" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="go-stat"><span>COINS</span><strong id="comp-coins">30</strong></div>
+          <div class="go-stat"><span>DISTANCE</span><strong id="comp-dist">0m</strong></div>
+          <div class="go-stat"><span>SCORE</span><strong id="comp-score">0</strong></div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-next-level" class="btn-neon-primary">▶ NEXT LEVEL</button>
+          <button id="btn-comp-home" class="btn-neon-secondary">🏠 HOME</button>
         </div>
       </div>
     </div>

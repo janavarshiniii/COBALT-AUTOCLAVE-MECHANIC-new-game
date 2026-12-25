@@ -1,10 +1,10 @@
 // COBALT AUTOCLAVE MECHANIC — 3-Lane 2D Endless Runner (Subway Surfers Style)
 const ZONES = [
-  { id: 1, name: 'ZONE 01 • NEON TUNNEL', accent: '#00f0ff', glow: '#a855f7', baseSpeed: 0.42 },
-  { id: 2, name: 'ZONE 02 • COOLANT EXPRESS', accent: '#3b82f6', glow: '#00f0ff', baseSpeed: 0.48 },
-  { id: 3, name: 'ZONE 03 • PLASMA SHAFT', accent: '#ec4899', glow: '#a855f7', baseSpeed: 0.54 },
-  { id: 4, name: 'ZONE 04 • AUTOCLAVE RAIL', accent: '#fb923c', glow: '#ec4899', baseSpeed: 0.60 },
-  { id: 5, name: 'ZONE 05 • DEEP CORE HYPER', accent: '#84cc16', glow: '#00f0ff', baseSpeed: 0.66 }
+  { id: 1, name: 'LEVEL 1 • NEON MINE', accent: '#00f0ff', glow: '#a855f7', baseSpeed: 0.42, goalCoins: 30, exitName: 'Neon Mine Exit' },
+  { id: 2, name: 'LEVEL 2 • CRYSTAL TUNNEL', accent: '#3b82f6', glow: '#00f0ff', baseSpeed: 0.48, goalCoins: 50, exitName: 'Crystal Tunnel Exit' },
+  { id: 3, name: 'LEVEL 3 • CHEMICAL FACTORY', accent: '#ec4899', glow: '#a855f7', baseSpeed: 0.54, goalCoins: 70, exitName: 'Chemical Factory Exit' },
+  { id: 4, name: 'LEVEL 4 • ENERGY REACTOR', accent: '#fb923c', glow: '#ec4899', baseSpeed: 0.60, goalCoins: 90, exitName: 'Energy Reactor Exit' },
+  { id: 5, name: 'LEVEL 5 • DEEP CORE', accent: '#84cc16', glow: '#00f0ff', baseSpeed: 0.66, goalCoins: 120, exitName: 'Deep Core Exit' }
 ];
 
 const OBSTACLE_TYPES = [
@@ -67,9 +67,12 @@ class CobaltRunner {
     this.screenLevels = document.getElementById('screen-levels');
     this.screenHowto = document.getElementById('screen-howto');
     this.screenPause = document.getElementById('screen-pause');
+    this.screenComplete = document.getElementById('screen-complete');
     this.screenGameover = document.getElementById('screen-gameover');
     this.hudStats = document.getElementById('hud-stats');
     this.hudActions = document.getElementById('hud-actions');
+    this.missionWrap = document.getElementById('mission-bar-wrap');
+    this.hintEl = document.getElementById('hint-panel');
     this.controlsEl = document.getElementById('runner-controls');
     this.fwdBtn = document.getElementById('ctrl-forward');
     this.wrapperEl = document.getElementById('game-wrapper');
@@ -100,6 +103,11 @@ class CobaltRunner {
     document.getElementById('btn-pause-restart').addEventListener('click', () => this.startZone(this.zoneIdx));
     document.getElementById('btn-pause-home').addEventListener('click', () => this.goHome());
     document.getElementById('btn-go-home').addEventListener('click', () => this.goHome());
+    document.getElementById('btn-comp-home').addEventListener('click', () => this.goHome());
+    document.getElementById('btn-next-level').addEventListener('click', () => {
+      const next = (this.zoneIdx + 1) % ZONES.length;
+      this.startZone(next);
+    });
 
     document.getElementById('btn-mute').addEventListener('click', (e) => {
       const m = window.soundManager.toggleMute();
@@ -158,7 +166,7 @@ class CobaltRunner {
   }
 
   hideAllOverlays() {
-    [this.screenStart, this.screenLevels, this.screenHowto, this.screenPause, this.screenGameover]
+    [this.screenStart, this.screenLevels, this.screenHowto, this.screenPause, this.screenComplete, this.screenGameover]
       .forEach((el) => el.classList.add('hidden'));
   }
 
@@ -172,6 +180,8 @@ class CobaltRunner {
     this.isRunning = false;
     this.hudStats.classList.add('hidden');
     this.hudActions.classList.add('hidden');
+    this.missionWrap.classList.add('hidden');
+    this.hintEl.classList.add('hidden');
     this.controlsEl.classList.add('hidden');
     this.showOverlay(this.screenStart);
   }
@@ -201,12 +211,15 @@ class CobaltRunner {
     this.spawnTimer = 0.8;
     this.coinTimer = 0.4;
 
+    this.exitGate = null;
     this.state = 'playing';
     this.hideAllOverlays();
     this.hudStats.classList.remove('hidden');
     this.hudActions.classList.remove('hidden');
+    this.missionWrap.classList.remove('hidden');
     this.controlsEl.classList.remove('hidden');
     this.fwdBtn.classList.remove('hidden');
+    this.showHint('PRESS FORWARD TO START!');
     this.updateHUD();
   }
 
@@ -255,12 +268,30 @@ class CobaltRunner {
     }
   }
 
+  showHint(text, color = '#ec4899') {
+    if (!this.hintEl) return;
+    this.hintEl.textContent = text;
+    this.hintEl.style.borderColor = color;
+    this.hintEl.classList.remove('hidden');
+    clearTimeout(this.hintTimeout);
+    this.hintTimeout = setTimeout(() => {
+      this.hintEl.classList.add('hidden');
+    }, 1500);
+  }
+
   updateHUD() {
+    const z = ZONES[this.zoneIdx];
+    const remaining = Math.max(0, z.goalCoins - this.coins);
+    const pct = Math.min(100, Math.round((this.coins / z.goalCoins) * 100));
+
     document.getElementById('hud-dist').textContent = `${Math.floor(this.distance)}m`;
     document.getElementById('hud-score').textContent = `${Math.floor(this.score)}`;
-    document.getElementById('hud-coins').textContent = `${this.coins}`;
-    const mult = (this.speed / ZONES[this.zoneIdx].baseSpeed).toFixed(1);
-    document.getElementById('hud-speed').textContent = `${mult}x`;
+    document.getElementById('hud-coins').textContent = `${this.coins}/${z.goalCoins}`;
+    document.getElementById('hud-remaining').textContent = `${remaining}`;
+
+    document.getElementById('mission-text').textContent = remaining > 0 ? `GOAL: ${z.goalCoins} COINS` : `REACH ${z.exitName.toUpperCase()}!`;
+    document.getElementById('mission-pct').textContent = `${pct}%`;
+    document.getElementById('mission-bar-fill').style.width = `${pct}%`;
 
     const hearts = document.querySelectorAll('#hud-lives .heart');
     hearts.forEach((h, i) => {
@@ -300,7 +331,8 @@ class CobaltRunner {
       this.coinItems.push({
         lane,
         z: 1.0 + i * 0.065,
-        collected: false
+        collected: false,
+        crystal: i === count - 1 && Math.random() < 0.35
       });
     }
   }
@@ -424,15 +456,52 @@ class CobaltRunner {
       }
       if (c.z >= -0.04 && c.z <= 0.07 && Math.abs(this.visualLane - c.lane) < 0.5) {
         c.collected = true;
-        this.coins += 1;
-        this.score += 25;
+        this.coins += c.crystal ? 5 : 1;
+        this.score += c.crystal ? 150 : 25;
         const p = this.project(c.lane, 0);
-        this.spawnBurst(p.x, p.y - 40, '#00f0ff', 8);
+        this.spawnBurst(p.x, p.y - 40, c.crystal ? '#ec4899' : '#00f0ff', 10);
         window.soundManager.playCollect();
       }
     }
 
+    // Spawn Exit Gate once coin goal is reached!
+    const zGoal = ZONES[this.zoneIdx].goalCoins;
+    if (!this.exitGate && this.coins >= zGoal) {
+      this.exitGate = { z: 1.0 };
+      this.showHint('EXIT GATE AHEAD!', '#84cc16');
+    }
+
+    if (this.exitGate) {
+      this.exitGate.z -= this.speed * dt;
+      if (this.exitGate.z <= 0.02) {
+        this.triggerLevelComplete();
+        return;
+      }
+    }
+
+    // Smart real-time hint for nearest upcoming obstacle in player's lane
+    for (const o of this.obstacles) {
+      if (o.z > 0.35 && o.z < 0.58 && !o.hinted && o.lane === this.lane) {
+        o.hinted = true;
+        if (o.req === 'jump') this.showHint('JUMP NOW!', '#a855f7');
+        else if (o.req === 'slide') this.showHint('SLIDE UNDER!', '#00f0ff');
+        else this.showHint(this.lane === 0 ? 'MOVE RIGHT!' : this.lane === 2 ? 'MOVE LEFT!' : 'SWITCH LANE!', '#fb923c');
+        break;
+      }
+    }
+
     this.updateHUD();
+  }
+
+  triggerLevelComplete() {
+    this.state = 'complete';
+    this.isRunning = false;
+    window.soundManager.playLevelComplete();
+    document.getElementById('complete-title').textContent = `${ZONES[this.zoneIdx].name} CLEARED!`;
+    document.getElementById('comp-coins').textContent = `${this.coins}`;
+    document.getElementById('comp-dist').textContent = `${Math.floor(this.distance)}m`;
+    document.getElementById('comp-score').textContent = `${Math.floor(this.score)}`;
+    this.showOverlay(this.screenComplete);
   }
 
   triggerGameOver() {
@@ -474,6 +543,51 @@ class CobaltRunner {
     portal.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = portal;
     ctx.fillRect(0, 0, this.W, 430);
+
+    // Detailed side-wall industrial scenery (liquid tanks, glowing crystals, neon pipes)
+    for (let i = 0; i < 6; i++) {
+      const sz = (i / 6 + this.roadScroll * 0.16) % 1;
+      const pL = this.project(0, sz);
+      const pR = this.project(2, sz);
+      const sc = pL.scale;
+      const lx = pL.x - 165 * sc;
+      const rx = pR.x + 165 * sc;
+      const tankW = 46 * sc;
+      const tankH = 110 * sc;
+
+      // Left glowing coolant tank
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(lx - tankW / 2, pL.y - tankH, tankW, tankH);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(0, 240, 255, 0.45)' : 'rgba(236, 72, 153, 0.45)';
+      ctx.fillRect(lx - tankW / 3, pL.y - tankH * 0.8, tankW * 0.66, tankH * 0.7);
+
+      // Right neon crystal cluster
+      ctx.fillStyle = i % 2 === 0 ? z.accent : z.glow;
+      ctx.beginPath();
+      ctx.moveTo(rx - 18 * sc, pR.y);
+      ctx.lineTo(rx, pR.y - 82 * sc);
+      ctx.lineTo(rx + 18 * sc, pR.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Glowing Exit Gate when spawned
+    if (this.exitGate && this.exitGate.z <= 1 && this.exitGate.z >= -0.05) {
+      const pg = this.project(1, this.exitGate.z);
+      const gw = pg.roadHalfW * 2.05;
+      const gh = 220 * pg.scale;
+      ctx.save();
+      ctx.strokeStyle = '#84cc16';
+      ctx.lineWidth = 8 * pg.scale;
+      ctx.strokeRect(this.W / 2 - gw / 2, pg.y - gh, gw, gh);
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.25)';
+      ctx.fillRect(this.W / 2 - gw / 2, pg.y - gh, gw, gh);
+      ctx.fillStyle = '#fff';
+      ctx.font = `900 ${Math.round(24 * pg.scale)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('EXIT GATE', this.W / 2, pg.y - gh / 2);
+      ctx.restore();
+    }
 
     // Three-lane perspective track
     ctx.fillStyle = '#0f172a';
