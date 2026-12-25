@@ -1,4 +1,4 @@
-// 5 Progressively Challenging Levels for COBALT: THE DEEP CORE
+// 5 Progressively Challenging Levels for COBALT AUTOCLAVE MECHANIC
 function createLevels() {
   return [
     // LEVEL 1: MINING ENTRANCE (Easy)

@@ -1,4 +1,4 @@
-// Main Game Controller for COBALT: THE DEEP CORE
+// Main Game Controller for COBALT AUTOCLAVE MECHANIC
 class Game {
   constructor() {
     this.canvas = document.getElementById('gameCanvas');

@@ -1,4 +1,4 @@
-// Web Audio API procedural sound effects for COBALT: THE DEEP CORE
+// Web Audio API procedural sound effects for COBALT AUTOCLAVE MECHANIC
 class SoundManager {
   constructor() {
     this.ctx = null;
