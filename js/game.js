@@ -32,6 +32,9 @@ class Game {
     this.promptEl = document.getElementById('interaction-prompt');
     this.promptText = document.getElementById('prompt-action-text');
     this.promptSub = document.getElementById('prompt-sub-text');
+    this.toastEl = document.getElementById('toast-banner');
+    this.timerEl = document.getElementById('hud-timer');
+    this.inventoryEl = document.getElementById('hud-inventory');
 
     this.puzzleOverlay = document.getElementById('puzzle-overlay');
     this.puzzleCursorEl = document.getElementById('puzzle-cursor');
@@ -212,7 +215,15 @@ class Game {
     this.player = new Player(this.level.spawn.x, this.level.spawn.y);
     this.cameraX = 0;
     this.levelTime = 0;
+    this.timeRemaining = this.level.timeLimit || null;
     this.state = 'playing';
+
+    if (this.timeRemaining !== null) {
+      this.timerEl.classList.remove('hidden');
+    } else {
+      this.timerEl.classList.add('hidden');
+    }
+    this.showToast(`${this.level.badge}: ${this.level.title} (${this.level.difficulty})`);
 
     this.hideAllScreens();
     this.puzzleOverlay.classList.add('hidden');
@@ -222,6 +233,16 @@ class Game {
     document.getElementById('btn-flashlight').classList.add('active');
 
     this.updateHUD();
+  }
+
+  showToast(msg) {
+    if (!this.toastEl) return;
+    this.toastEl.textContent = msg;
+    this.toastEl.classList.remove('hidden');
+    clearTimeout(this.toastTimeout);
+    this.toastTimeout = setTimeout(() => {
+      this.toastEl.classList.add('hidden');
+    }, 2800);
   }
 
   tryInteract() {
@@ -234,6 +255,24 @@ class Game {
         this.completeLevel();
       }
       return;
+    }
+
+    if (m.requiresItem && !this.player.inventory.has(m.requiresItem)) {
+      window.soundManager.playPuzzleFail();
+      this.showToast(`Locked! ${m.hint}`);
+      return;
+    }
+
+    if (m.orderGroup && !m.activated) {
+      const group = this.level.machines.filter((x) => x.orderGroup === m.orderGroup);
+      const nextExpected = group.filter((x) => x.activated).length + 1;
+      if (m.orderIndex !== nextExpected) {
+        window.soundManager.playPuzzleFail();
+        group.forEach((x) => (x.activated = false));
+        this.showToast(`Wrong order! Resetting valves — start with Valve 1.`);
+        this.updateHUD();
+        return;
+      }
     }
 
     if (!m.activated) {
@@ -307,6 +346,21 @@ class Game {
     document.getElementById('hud-level-badge').textContent = this.level.badge;
     document.getElementById('hud-mission-title').textContent = this.level.title;
     document.getElementById('hud-storyline').textContent = this.level.story;
+
+    // Update Inventory Badges
+    this.inventoryEl.innerHTML = '';
+    if (this.player.inventory.size > 0) {
+      this.inventoryEl.classList.remove('hidden');
+      this.player.inventory.forEach((itemId) => {
+        const keyObj = (this.level.keys || []).find((k) => k.id === itemId);
+        const span = document.createElement('span');
+        span.className = 'inv-badge';
+        span.textContent = keyObj ? keyObj.name : itemId;
+        this.inventoryEl.appendChild(span);
+      });
+    } else {
+      this.inventoryEl.classList.add('hidden');
+    }
 
     const nonLiftMachines = this.level.machines.filter((m) => m.type !== 'lift');
     const doneMachines = nonLiftMachines.filter((m) => m.activated).length;
@@ -405,6 +459,78 @@ class Game {
 
     if (this.state === 'playing') {
       this.levelTime += dt;
+
+      if (this.timeRemaining !== null) {
+        this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+        const mins = String(Math.floor(this.timeRemaining / 60)).padStart(2, '0');
+        const secs = String(Math.floor(this.timeRemaining % 60)).padStart(2, '0');
+        this.timerEl.textContent = `${mins}:${secs}`;
+        if (this.timeRemaining <= 0) {
+          this.triggerGameOver();
+          return;
+        }
+      }
+
+      // Update Moving Platforms
+      if (this.level.movingPlatforms) {
+        for (const mp of this.level.movingPlatforms) {
+          const prevX = mp.x;
+          const prevY = mp.y;
+          const t = (Math.sin(this.levelTime * (mp.speed / 100)) + 1) / 2;
+          mp.x = mp.startX + (mp.endX - mp.startX) * t;
+          mp.y = mp.startY + (mp.endY - mp.startY) * t;
+          mp.dx = mp.x - prevX;
+          mp.dy = mp.y - prevY;
+        }
+      }
+
+      // Update Timed Barriers & Hazards
+      for (const b of this.level.barriers) {
+        if (b.timed) {
+          const phase = (this.levelTime % b.cycle) / b.cycle;
+          b.open = phase >= b.activeRatio;
+        }
+      }
+      // Check Checkpoints
+      if (this.level.checkpoints) {
+        for (const cp of this.level.checkpoints) {
+          if (!cp.active && Math.hypot(this.player.x - cp.x, this.player.y - cp.y) < 55) {
+            cp.active = true;
+            this.player.respawnX = cp.x;
+            this.player.respawnY = cp.y - 10;
+            this.player.integrity = Math.min(100, this.player.integrity + 20);
+            window.soundManager.playCollect();
+            this.showToast('Checkpoint Reached! Suit Integrity +20%');
+            this.updateHUD();
+          }
+        }
+      }
+
+      // Check Keys & Access Cards
+      if (this.level.keys) {
+        for (const k of this.level.keys) {
+          if (!k.collected) {
+            const dx = this.player.x + this.player.w / 2 - (k.x + 12);
+            const dy = this.player.y + this.player.h / 2 - (k.y + 12);
+            if (Math.hypot(dx, dy) < 36) {
+              k.collected = true;
+              this.player.inventory.add(k.id);
+              window.soundManager.playCollect();
+              this.showToast(`Acquired: ${k.name}`);
+              this.updateHUD();
+            }
+          }
+        }
+      }
+
+      for (const h of this.level.hazards) {
+        if (h.timed && h.off) continue;
+        if (h.timed) {
+          const phase = (this.levelTime % h.cycle) / h.cycle;
+          h.off = phase >= h.activeRatio;
+        }
+      }
+
       this.player.update(dt, this.keys, this.level);
 
       const targetCamX = Math.max(
@@ -430,7 +556,40 @@ class Game {
         this.updateHUD();
       }
 
+      // Check Checkpoints
+      if (this.level.checkpoints) {
+        for (const cp of this.level.checkpoints) {
+          if (!cp.active && Math.hypot(this.player.x - cp.x, this.player.y - cp.y) < 55) {
+            cp.active = true;
+            this.player.respawnX = cp.x;
+            this.player.respawnY = cp.y - 10;
+            this.player.integrity = Math.min(100, this.player.integrity + 20);
+            window.soundManager.playCollect();
+            this.showToast('Checkpoint Reached! Suit Integrity +20%');
+            this.updateHUD();
+          }
+        }
+      }
+
+      // Check Keys & Access Cards
+      if (this.level.keys) {
+        for (const k of this.level.keys) {
+          if (!k.collected) {
+            const dx = this.player.x + this.player.w / 2 - (k.x + 12);
+            const dy = this.player.y + this.player.h / 2 - (k.y + 12);
+            if (Math.hypot(dx, dy) < 36) {
+              k.collected = true;
+              this.player.inventory.add(k.id);
+              window.soundManager.playCollect();
+              this.showToast(`Acquired: ${k.name}`);
+              this.updateHUD();
+            }
+          }
+        }
+      }
+
       for (const h of this.level.hazards) {
+        if (h.timed && h.off) continue;
         if (
           this.player.x < h.x + h.w &&
           this.player.x + this.player.w > h.x &&

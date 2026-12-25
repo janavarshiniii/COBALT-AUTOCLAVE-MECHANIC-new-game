@@ -67,6 +67,18 @@ class Renderer {
       this.drawPlatform(ctx, p);
     }
 
+    if (level.movingPlatforms) {
+      for (const mp of level.movingPlatforms) {
+        this.drawMovingPlatform(ctx, mp);
+      }
+    }
+
+    if (level.checkpoints) {
+      for (const cp of level.checkpoints) {
+        this.drawCheckpoint(ctx, cp);
+      }
+    }
+
     for (const c of level.conveyors) {
       this.drawConveyor(ctx, c);
     }
@@ -81,6 +93,12 @@ class Renderer {
 
     for (const m of level.machines) {
       this.drawMachine(ctx, m);
+    }
+
+    if (level.keys) {
+      for (const k of level.keys) {
+        if (!k.collected) this.drawKeyItem(ctx, k);
+      }
     }
 
     for (const ore of level.ores) {
@@ -291,8 +309,8 @@ class Renderer {
     ctx.roundRect(p.x, p.y, p.w, p.h, 3);
     ctx.fill();
 
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(p.x, p.y, p.w, 4);
+    ctx.fillStyle = p.slippery ? '#00e5ff' : '#64748b';
+    ctx.fillRect(p.x, p.y, p.w, p.slippery ? 5 : 4);
 
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 1.5;
@@ -366,6 +384,12 @@ class Renderer {
     ctx.fillStyle = '#7c2d12';
     ctx.fillRect(h.x, h.y + h.h - 8, h.w, 8);
 
+    if (h.timed && h.off) {
+      ctx.fillStyle = 'rgba(100, 116, 139, 0.25)';
+      ctx.fillRect(h.x + 4, h.y + h.h - 12, h.w - 8, 4);
+      return;
+    }
+
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 8);
     ctx.fillStyle = `rgba(239, 68, 68, ${0.4 + pulse * 0.5})`;
     ctx.fillRect(h.x + 4, h.y + 4, h.w - 8, h.h - 12);
@@ -428,6 +452,46 @@ class Renderer {
     ctx.arc(m.x + m.w / 2, m.y - 6, 4, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.restore();
+  }
+
+  drawMovingPlatform(ctx, mp) {
+    this.drawPlatform(ctx, mp);
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillRect(mp.x + 8, mp.y + mp.h - 4, 18, 3);
+    ctx.fillRect(mp.x + mp.w - 26, mp.y + mp.h - 4, 18, 3);
+  }
+
+  drawCheckpoint(ctx, cp) {
+    const color = cp.active ? '#10b981' : '#00e5ff';
+    ctx.save();
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(cp.x + 10, cp.y, 8, 60);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(cp.x + 14, cp.y - 4, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = cp.active ? 'rgba(16, 185, 129, 0.25)' : 'rgba(0, 229, 255, 0.2)';
+    ctx.beginPath();
+    ctx.arc(cp.x + 14, cp.y - 4, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawKeyItem(ctx, k) {
+    const bob = Math.sin(this.time * 4 + k.x) * 4;
+    const cx = k.x + 12;
+    const cy = k.y + 12 + bob;
+    ctx.save();
+    ctx.fillStyle = k.color || '#f58220';
+    ctx.beginPath();
+    ctx.roundRect(cx - 10, cy - 7, 20, 14, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#09111e';
+    ctx.fillRect(cx - 5, cy - 2, 10, 4);
     ctx.restore();
   }
 

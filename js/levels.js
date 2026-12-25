@@ -1,256 +1,317 @@
-// 5 Progressive Levels for COBALT: THE DEEP CORE
+// 5 Progressively Challenging Levels for COBALT: THE DEEP CORE
 function createLevels() {
   return [
-    // LEVEL 1: MINING ENTRANCE
+    // LEVEL 1: MINING ENTRANCE (Easy)
     {
       id: 1,
       badge: 'SECTOR 01',
       title: 'MINING ENTRANCE',
-      story: 'Power down in the entry shaft. Restore the main generators and gather initial cobalt ore.',
+      difficulty: 'Easy',
+      story: 'Find the Power Key, cross the conveyor gaps, and activate the main generator & relay.',
       summary: 'Generator room online. Entry conveyor systems and mining drills operational.',
       theme: 'entrance',
-      width: 1750,
+      width: 1850,
+      timeLimit: null,
       spawn: { x: 80, y: 560 },
+      checkpoints: [
+        { x: 960, y: 590, active: false }
+      ],
+      keys: [
+        { id: 'power_key', name: 'Power Key', x: 340, y: 495, collected: false, color: '#f58220' }
+      ],
       props: [
         { type: 'drill', x: 180, y: 510 },
         { type: 'fan', x: 460, y: 180 },
         { type: 'panel', x: 760, y: 560 },
-        { type: 'drill', x: 1120, y: 510 },
-        { type: 'fan', x: 1420, y: 180 }
+        { type: 'drill', x: 1180, y: 510 },
+        { type: 'fan', x: 1480, y: 180 }
       ],
       platforms: [
-        { x: 0, y: 650, w: 1750, h: 70 },
-        { x: 260, y: 540, w: 210, h: 24 },
-        { x: 550, y: 440, w: 230, h: 24 },
-        { x: 880, y: 520, w: 220, h: 24 },
-        { x: 1200, y: 420, w: 230, h: 24 }
+        { x: 0, y: 650, w: 680, h: 70 },
+        { x: 750, y: 650, w: 520, h: 70 },
+        { x: 1340, y: 650, w: 510, h: 70 },
+        { x: 260, y: 540, w: 200, h: 24 },
+        { x: 560, y: 440, w: 220, h: 24 },
+        { x: 900, y: 520, w: 220, h: 24 },
+        { x: 1240, y: 420, w: 230, h: 24 }
       ],
+      movingPlatforms: [],
       conveyors: [
-        { x: 540, y: 632, w: 270, h: 18, speed: 95 }
+        { x: 420, y: 632, w: 240, h: 18, speed: 95 },
+        { x: 1020, y: 632, w: 220, h: 18, speed: -90 }
       ],
       barriers: [],
       hazards: [
-        { x: 940, y: 626, w: 70, h: 24 }
+        { x: 820, y: 626, w: 70, h: 24 }
       ],
       machines: [
-        { id: 'relay1', type: 'relay', puzzle: 'timing', x: 630, y: 382, w: 48, h: 58, activated: false, label: 'Calibrate Generator A', hint: 'Timing Calibration' },
-        { id: 'relay2', type: 'relay', puzzle: 'instant', x: 1290, y: 362, w: 48, h: 58, activated: false, label: 'Activate Relay Beta', hint: 'Quick Switch' },
-        { id: 'lift', type: 'lift', puzzle: 'instant', x: 1600, y: 550, w: 78, h: 100, activated: false, label: 'Enter Extraction Lift', hint: 'Sector Exit' }
+        { id: 'gen1', type: 'relay', puzzle: 'instant', requiresItem: 'power_key', x: 640, y: 382, w: 48, h: 58, activated: false, label: 'Activate Main Generator', hint: 'Requires Power Key' },
+        { id: 'relay2', type: 'relay', puzzle: 'timing', x: 1330, y: 362, w: 48, h: 58, activated: false, label: 'Calibrate Conveyor Relay', hint: 'Timing Calibration' },
+        { id: 'lift', type: 'lift', puzzle: 'instant', x: 1700, y: 550, w: 78, h: 100, activated: false, label: 'Enter Extraction Lift', hint: 'Sector Exit' }
       ],
       ores: [
-        { x: 350, y: 500, collected: false },
-        { x: 970, y: 480, collected: false }
+        { x: 350, y: 600, collected: false },
+        { x: 990, y: 480, collected: false }
       ]
     },
 
-    // LEVEL 2: COOLANT PROCESSING BAY
+    // LEVEL 2: COOLANT PROCESSING BAY (Easy-Medium)
     {
       id: 2,
       badge: 'SECTOR 02',
       title: 'COOLANT PROCESSING BAY',
-      story: 'Coolant pressure is critical. Balance the tank valves and disable the security lock.',
+      difficulty: 'Easy-Medium',
+      story: 'Navigate slippery coolant floors, open Valves 1 → 2 → 3 in order, and balance pressure.',
       summary: 'Coolant tanks stabilized and high-pressure pipelines routed to lower strata.',
       theme: 'coolant',
-      width: 1950,
+      width: 2050,
+      timeLimit: null,
       spawn: { x: 70, y: 560 },
+      checkpoints: [
+        { x: 1080, y: 590, active: false }
+      ],
+      keys: [],
       props: [
         { type: 'tank', x: 160, y: 470 },
         { type: 'tank', x: 660, y: 470 },
         { type: 'fan', x: 980, y: 160 },
-        { type: 'tank', x: 1220, y: 470 },
-        { type: 'panel', x: 1640, y: 560 }
+        { type: 'tank', x: 1320, y: 470 },
+        { type: 'panel', x: 1740, y: 560 }
       ],
       platforms: [
-        { x: 0, y: 650, w: 1950, h: 70 },
+        { x: 0, y: 650, w: 800, h: 70 },
+        { x: 860, y: 650, w: 500, h: 70, slippery: true },
+        { x: 1420, y: 650, w: 630, h: 70 },
         { x: 240, y: 540, w: 180, h: 24 },
-        { x: 500, y: 440, w: 200, h: 24 },
-        { x: 820, y: 350, w: 210, h: 24 },
-        { x: 1120, y: 460, w: 240, h: 24 },
-        { x: 1460, y: 540, w: 210, h: 24 }
+        { x: 520, y: 430, w: 200, h: 24 },
+        { x: 1140, y: 460, w: 240, h: 24, slippery: true },
+        { x: 1520, y: 520, w: 220, h: 24 }
+      ],
+      movingPlatforms: [
+        { x: 780, y: 380, w: 140, h: 20, startX: 760, endX: 980, startY: 380, endY: 380, speed: 95, dx: 0, dy: 0 }
       ],
       conveyors: [
-        { x: 420, y: 632, w: 280, h: 18, speed: -115 },
-        { x: 1020, y: 632, w: 300, h: 18, speed: 125 }
+        { x: 420, y: 632, w: 260, h: 18, speed: -110 }
       ],
       barriers: [
-        { id: 'b1', x: 1400, y: 480, w: 18, h: 170, open: false }
+        { id: 'b1', x: 1460, y: 480, w: 18, h: 170, open: false }
       ],
       hazards: [
-        { x: 760, y: 626, w: 80, h: 24 },
-        { x: 1330, y: 626, w: 60, h: 24 }
+        { x: 690, y: 626, w: 70, h: 24 },
+        { x: 1280, y: 626, w: 70, h: 24 }
       ],
       machines: [
-        { id: 'term1', type: 'terminal', puzzle: 'instant', x: 895, y: 292, w: 48, h: 58, activated: false, opensBarrier: 'b1', label: 'Disable Security Barrier', hint: 'Security Override' },
-        { id: 'auto1', type: 'autoclave', puzzle: 'timing', x: 1530, y: 450, w: 72, h: 90, activated: false, label: 'Balance Coolant Pressure', hint: 'Timing Calibration' },
-        { id: 'lift', type: 'lift', puzzle: 'instant', x: 1820, y: 550, w: 78, h: 100, activated: false, label: 'Enter Extraction Lift', hint: 'Sector Exit' }
+        { id: 'v1', type: 'valve', puzzle: 'instant', orderGroup: 'valves', orderIndex: 1, x: 290, y: 482, w: 46, h: 58, activated: false, label: 'Open Coolant Valve 1', hint: 'Order: 1st Valve' },
+        { id: 'v2', type: 'valve', puzzle: 'instant', orderGroup: 'valves', orderIndex: 2, x: 590, y: 372, w: 46, h: 58, activated: false, label: 'Open Coolant Valve 2', hint: 'Order: 2nd Valve' },
+        { id: 'v3', type: 'valve', puzzle: 'instant', orderGroup: 'valves', orderIndex: 3, x: 1220, y: 402, w: 46, h: 58, activated: false, opensBarrier: 'b1', label: 'Open Coolant Valve 3', hint: 'Order: 3rd Valve' },
+        { id: 'auto1', type: 'autoclave', puzzle: 'timing', x: 1600, y: 430, w: 72, h: 90, activated: false, label: 'Balance Coolant Pressure', hint: 'Pressure Puzzle' },
+        { id: 'lift', type: 'lift', puzzle: 'instant', x: 1920, y: 550, w: 78, h: 100, activated: false, label: 'Enter Extraction Lift', hint: 'Sector Exit' }
       ],
       ores: [
-        { x: 310, y: 500, collected: false },
-        { x: 580, y: 400, collected: false },
-        { x: 1220, y: 420, collected: false }
+        { x: 310, y: 600, collected: false },
+        { x: 860, y: 340, collected: false }
       ]
     },
 
-    // LEVEL 3: SAMPLE RECOVERY ZONE
+    // LEVEL 3: SAMPLE RECOVERY ZONE (Medium)
     {
       id: 3,
       badge: 'SECTOR 03',
       title: 'SAMPLE RECOVERY ZONE',
-      story: 'Recover high-grade cobalt samples from the storage racks and realign the scanners.',
-      summary: 'Sample transport systems synced and all cobalt specimens cataloged.',
+      difficulty: 'Medium',
+      story: 'Collect 3 Access Cards, bypass timed Security Scanners, and recover the Cobalt Samples.',
+      summary: 'All 3 Access Cards verified and cobalt specimens safely transported.',
       theme: 'recovery',
-      width: 2100,
+      width: 2200,
+      timeLimit: null,
       spawn: { x: 70, y: 560 },
+      checkpoints: [
+        { x: 1120, y: 590, active: false }
+      ],
+      keys: [
+        { id: 'card_1', name: 'Access Card A', x: 310, y: 485, collected: false, color: '#00e5ff' },
+        { id: 'card_2', name: 'Access Card B', x: 910, y: 275, collected: false, color: '#00e5ff' },
+        { id: 'card_3', name: 'Access Card C', x: 1510, y: 295, collected: false, color: '#00e5ff' }
+      ],
       props: [
         { type: 'rack', x: 150, y: 490 },
         { type: 'scanner', x: 640, y: 510 },
         { type: 'rack', x: 980, y: 490 },
         { type: 'fan', x: 1280, y: 160 },
-        { type: 'scanner', x: 1680, y: 510 }
+        { type: 'scanner', x: 1740, y: 510 }
       ],
       platforms: [
-        { x: 0, y: 650, w: 2100, h: 70 },
-        { x: 220, y: 530, w: 180, h: 24 },
-        { x: 480, y: 420, w: 180, h: 24 },
-        { x: 760, y: 320, w: 220, h: 24 },
-        { x: 1080, y: 430, w: 200, h: 24 },
-        { x: 1380, y: 340, w: 220, h: 24 },
-        { x: 1680, y: 470, w: 200, h: 24 }
+        { x: 0, y: 650, w: 920, h: 70 },
+        { x: 1000, y: 650, w: 540, h: 70 },
+        { x: 1620, y: 650, w: 580, h: 70 },
+        { x: 220, y: 530, w: 190, h: 24 },
+        { x: 520, y: 420, w: 180, h: 24 },
+        { x: 820, y: 320, w: 200, h: 24 },
+        { x: 1420, y: 340, w: 210, h: 24 },
+        { x: 1760, y: 470, w: 200, h: 24 }
+      ],
+      movingPlatforms: [
+        { x: 1120, y: 410, w: 140, h: 20, startX: 1080, endX: 1320, startY: 410, endY: 410, speed: 115, dx: 0, dy: 0 }
       ],
       conveyors: [
         { x: 420, y: 632, w: 240, h: 18, speed: 135 },
-        { x: 1120, y: 632, w: 260, h: 18, speed: -135 }
+        { x: 1160, y: 632, w: 260, h: 18, speed: -135 }
       ],
       barriers: [
-        { id: 'b1', x: 1620, y: 480, w: 18, h: 170, open: false }
+        { id: 'scan1', x: 660, y: 480, w: 18, h: 170, open: false, timed: true, cycle: 3.6, activeRatio: 0.5 },
+        { id: 'b1', x: 1680, y: 480, w: 18, h: 170, open: false }
       ],
       hazards: [
-        { x: 320, y: 626, w: 70, h: 24 },
-        { x: 740, y: 626, w: 90, h: 24 },
-        { x: 980, y: 626, w: 80, h: 24 },
-        { x: 1460, y: 626, w: 90, h: 24 }
+        { x: 340, y: 626, w: 70, h: 24 },
+        { x: 1440, y: 626, w: 80, h: 24 }
       ],
       machines: [
-        { id: 'relay1', type: 'relay', puzzle: 'timing', x: 840, y: 262, w: 48, h: 58, activated: false, label: 'Align Sample Scanner', hint: 'Timing Calibration' },
-        { id: 'term1', type: 'terminal', puzzle: 'instant', x: 1460, y: 282, w: 48, h: 58, activated: false, opensBarrier: 'b1', label: 'Unlock Transport Gate', hint: 'Gate Override' },
-        { id: 'relay2', type: 'relay', puzzle: 'timing', x: 1750, y: 412, w: 48, h: 58, activated: false, label: 'Sync Recovery Belt', hint: 'Timing Calibration' },
-        { id: 'lift', type: 'lift', puzzle: 'instant', x: 1970, y: 550, w: 78, h: 100, activated: false, label: 'Enter Extraction Lift', hint: 'Sector Exit' }
+        { id: 'term1', type: 'terminal', puzzle: 'instant', requiresItem: 'card_1', x: 580, y: 362, w: 48, h: 58, activated: false, label: 'Verify Card A', hint: 'Requires Access Card A' },
+        { id: 'term2', type: 'terminal', puzzle: 'timing', requiresItem: 'card_2', x: 1490, y: 282, w: 48, h: 58, activated: false, opensBarrier: 'b1', label: 'Unlock Storage Chamber', hint: 'Requires Card B + Timing' },
+        { id: 'relay2', type: 'relay', puzzle: 'instant', requiresItem: 'card_3', x: 1830, y: 412, w: 48, h: 58, activated: false, label: 'Dispatch Cobalt Sample', hint: 'Requires Access Card C' },
+        { id: 'lift', type: 'lift', puzzle: 'instant', x: 2060, y: 550, w: 78, h: 100, activated: false, label: 'Enter Extraction Lift', hint: 'Sector Exit' }
       ],
       ores: [
-        { x: 290, y: 490, collected: false },
-        { x: 550, y: 380, collected: false },
-        { x: 1160, y: 390, collected: false }
+        { x: 290, y: 600, collected: false },
+        { x: 1200, y: 370, collected: false },
+        { x: 1850, y: 600, collected: false }
       ]
     },
 
-    // LEVEL 4: AUTOCLAVE CHAMBER
+    // LEVEL 4: AUTOCLAVE CHAMBER (Medium-Hard)
     {
       id: 4,
       badge: 'SECTOR 04',
       title: 'AUTOCLAVE CHAMBER',
-      story: 'Pressurize the dual autoclave chambers to refine raw cobalt slurry under extreme heat.',
-      summary: 'Autoclave chambers pressurized. Refined cobalt routed to the Deep Core.',
+      difficulty: 'Medium-Hard',
+      story: 'Beat the timer! Dodge timed steam vents and synchronize both Autoclave Chambers.',
+      summary: 'Dual autoclave chambers synchronized before thermal overload.',
       theme: 'autoclave',
-      width: 2250,
+      width: 2300,
+      timeLimit: 150,
       spawn: { x: 70, y: 560 },
+      checkpoints: [
+        { x: 1180, y: 590, active: false }
+      ],
+      keys: [],
       props: [
         { type: 'tank', x: 180, y: 470 },
         { type: 'fan', x: 560, y: 160 },
         { type: 'panel', x: 900, y: 560 },
-        { type: 'tank', x: 1320, y: 470 },
-        { type: 'fan', x: 1700, y: 160 }
+        { type: 'tank', x: 1360, y: 470 },
+        { type: 'fan', x: 1740, y: 160 }
       ],
       platforms: [
-        { x: 0, y: 650, w: 2250, h: 70 },
+        { x: 0, y: 650, w: 960, h: 70 },
+        { x: 1040, y: 650, w: 600, h: 70 },
+        { x: 1720, y: 650, w: 580, h: 70 },
         { x: 240, y: 530, w: 180, h: 24 },
         { x: 500, y: 410, w: 200, h: 24 },
         { x: 820, y: 510, w: 200, h: 24 },
-        { x: 1100, y: 380, w: 240, h: 24 },
-        { x: 1440, y: 280, w: 220, h: 24 },
-        { x: 1740, y: 420, w: 220, h: 24 }
+        { x: 1120, y: 380, w: 240, h: 24 },
+        { x: 1460, y: 270, w: 220, h: 24 },
+        { x: 1800, y: 420, w: 220, h: 24 }
+      ],
+      movingPlatforms: [
+        { x: 740, y: 320, w: 130, h: 20, startX: 740, endX: 980, startY: 320, endY: 320, speed: 125, dx: 0, dy: 0 },
+        { x: 1660, y: 340, w: 120, h: 20, startX: 1660, endX: 1660, startY: 280, endY: 440, speed: 95, dx: 0, dy: 0 }
       ],
       conveyors: [
         { x: 460, y: 632, w: 260, h: 18, speed: -145 },
-        { x: 1080, y: 632, w: 280, h: 18, speed: 145 },
-        { x: 1620, y: 632, w: 240, h: 18, speed: -145 }
+        { x: 1120, y: 632, w: 280, h: 18, speed: 145 }
       ],
       barriers: [
-        { id: 'b1', x: 1040, y: 480, w: 18, h: 170, open: false },
-        { id: 'b2', x: 1920, y: 480, w: 18, h: 170, open: false }
+        { id: 'b1', x: 1060, y: 480, w: 18, h: 170, open: false },
+        { id: 'b2', x: 1980, y: 480, w: 18, h: 170, open: false }
       ],
       hazards: [
-        { x: 350, y: 626, w: 80, h: 24 },
-        { x: 800, y: 626, w: 90, h: 24 },
-        { x: 1420, y: 626, w: 90, h: 24 }
+        { x: 350, y: 626, w: 80, h: 24, timed: true, cycle: 3.0, activeRatio: 0.5 },
+        { x: 800, y: 626, w: 90, h: 24, timed: true, cycle: 3.0, activeRatio: 0.5 },
+        { x: 1460, y: 626, w: 90, h: 24, timed: true, cycle: 2.8, activeRatio: 0.55 }
       ],
       machines: [
         { id: 'term1', type: 'terminal', puzzle: 'instant', x: 570, y: 352, w: 48, h: 58, activated: false, opensBarrier: 'b1', label: 'Open Chamber Gate 1', hint: 'Gate Override' },
-        { id: 'auto1', type: 'autoclave', puzzle: 'timing', x: 1180, y: 290, w: 72, h: 90, activated: false, label: 'Pressurize Autoclave A', hint: 'Timing Calibration' },
-        { id: 'term2', type: 'terminal', puzzle: 'instant', x: 1520, y: 222, w: 48, h: 58, activated: false, opensBarrier: 'b2', label: 'Open Chamber Gate 2', hint: 'Gate Override' },
-        { id: 'auto2', type: 'autoclave', puzzle: 'timing', x: 1810, y: 330, w: 72, h: 90, activated: false, label: 'Pressurize Autoclave B', hint: 'Timing Calibration' },
-        { id: 'lift', type: 'lift', puzzle: 'instant', x: 2110, y: 550, w: 78, h: 100, activated: false, label: 'Enter Extraction Lift', hint: 'Sector Exit' }
+        { id: 'auto1', type: 'autoclave', puzzle: 'timing', x: 1200, y: 290, w: 72, h: 90, activated: false, label: 'Sync Autoclave A', hint: 'Timing Calibration' },
+        { id: 'term2', type: 'terminal', puzzle: 'instant', x: 1540, y: 212, w: 48, h: 58, activated: false, opensBarrier: 'b2', label: 'Open Chamber Gate 2', hint: 'Gate Override' },
+        { id: 'auto2', type: 'autoclave', puzzle: 'timing', x: 1870, y: 330, w: 72, h: 90, activated: false, label: 'Sync Autoclave B', hint: 'Timing Calibration' },
+        { id: 'lift', type: 'lift', puzzle: 'instant', x: 2160, y: 550, w: 78, h: 100, activated: false, label: 'Enter Extraction Lift', hint: 'Sector Exit' }
       ],
       ores: [
         { x: 310, y: 490, collected: false },
         { x: 900, y: 470, collected: false },
-        { x: 1480, y: 240, collected: false }
+        { x: 1500, y: 230, collected: false }
       ]
     },
 
-    // LEVEL 5: DEEP CORE FACILITY
+    // LEVEL 5: DEEP CORE FACILITY (Hard)
     {
       id: 5,
       badge: 'SECTOR 05',
       title: 'DEEP CORE FACILITY',
-      story: 'The Central Cobalt Core is destabilizing. Ignite all core relays and stabilize the reactor!',
+      difficulty: 'Hard',
+      story: 'Activate 3 Stabiliser Units, unlock the Core Key, and stabilize the Central Cobalt Core!',
       summary: 'Central Cobalt Core stabilized. Full facility power and extraction achieved.',
       theme: 'core',
-      width: 2400,
+      width: 2600,
+      timeLimit: 180,
       spawn: { x: 70, y: 560 },
+      checkpoints: [
+        { x: 920, y: 590, active: false },
+        { x: 1780, y: 590, active: false }
+      ],
+      keys: [
+        { id: 'core_key', name: 'Core Override Key', x: 1410, y: 275, collected: false, color: '#f58220' }
+      ],
       props: [
         { type: 'panel', x: 160, y: 560 },
         { type: 'fan', x: 520, y: 160 },
-        { type: 'core', x: 1140, y: 430 },
-        { type: 'fan', x: 1640, y: 160 },
-        { type: 'drill', x: 2040, y: 510 }
+        { type: 'core', x: 1180, y: 430 },
+        { type: 'fan', x: 1700, y: 160 },
+        { type: 'drill', x: 2140, y: 510 }
       ],
       platforms: [
-        { x: 0, y: 650, w: 2400, h: 70 },
+        { x: 0, y: 650, w: 820, h: 70 },
+        { x: 900, y: 650, w: 680, h: 70 },
+        { x: 1660, y: 650, w: 940, h: 70 },
         { x: 220, y: 530, w: 170, h: 24 },
         { x: 460, y: 410, w: 190, h: 24 },
         { x: 740, y: 300, w: 190, h: 24 },
-        { x: 1020, y: 430, w: 210, h: 24 },
-        { x: 1320, y: 320, w: 210, h: 24 },
-        { x: 1620, y: 450, w: 210, h: 24 },
-        { x: 1920, y: 350, w: 200, h: 24 }
+        { x: 1060, y: 430, w: 210, h: 24 },
+        { x: 1350, y: 320, w: 210, h: 24 },
+        { x: 1700, y: 450, w: 210, h: 24 },
+        { x: 2020, y: 350, w: 200, h: 24 }
+      ],
+      movingPlatforms: [
+        { x: 940, y: 320, w: 120, h: 20, startX: 930, endX: 1060, startY: 320, endY: 320, speed: 120, dx: 0, dy: 0 },
+        { x: 1580, y: 380, w: 120, h: 20, startX: 1580, endX: 1580, startY: 300, endY: 480, speed: 110, dx: 0, dy: 0 }
       ],
       conveyors: [
         { x: 420, y: 632, w: 260, h: 18, speed: 160 },
-        { x: 980, y: 632, w: 280, h: 18, speed: -160 },
-        { x: 1580, y: 632, w: 280, h: 18, speed: 160 }
+        { x: 1040, y: 632, w: 280, h: 18, speed: -160 },
+        { x: 1820, y: 632, w: 280, h: 18, speed: 160 }
       ],
       barriers: [
-        { id: 'b1', x: 960, y: 480, w: 18, h: 170, open: false },
-        { id: 'b2', x: 2120, y: 480, w: 18, h: 170, open: false }
+        { id: 'b_timed', x: 700, y: 480, w: 18, h: 170, open: false, timed: true, cycle: 3.2, activeRatio: 0.5 },
+        { id: 'b1', x: 1000, y: 480, w: 18, h: 170, open: false },
+        { id: 'b2', x: 2280, y: 480, w: 18, h: 170, open: false }
       ],
       hazards: [
-        { x: 300, y: 626, w: 80, h: 24 },
-        { x: 720, y: 626, w: 90, h: 24 },
-        { x: 1300, y: 626, w: 90, h: 24 },
-        { x: 1900, y: 626, w: 90, h: 24 }
+        { x: 300, y: 626, w: 80, h: 24, timed: true, cycle: 2.8, activeRatio: 0.5 },
+        { x: 1360, y: 626, w: 90, h: 24, timed: true, cycle: 2.8, activeRatio: 0.5 },
+        { x: 2120, y: 626, w: 90, h: 24 }
       ],
       machines: [
-        { id: 'relay1', type: 'relay', puzzle: 'timing', x: 810, y: 242, w: 48, h: 58, activated: false, opensBarrier: 'b1', label: 'Ignite Core Relay 1', hint: 'Timing Calibration' },
-        { id: 'auto1', type: 'autoclave', puzzle: 'timing', x: 1090, y: 340, w: 72, h: 90, activated: false, label: 'Stabilize Core Autoclave', hint: 'Timing Calibration' },
-        { id: 'relay2', type: 'relay', puzzle: 'timing', x: 1400, y: 262, w: 48, h: 58, activated: false, label: 'Ignite Core Relay 2', hint: 'Timing Calibration' },
-        { id: 'term1', type: 'terminal', puzzle: 'instant', x: 1990, y: 292, w: 48, h: 58, activated: false, opensBarrier: 'b2', label: 'Override Final Lock', hint: 'Final Override' },
-        { id: 'lift', type: 'lift', puzzle: 'instant', x: 2260, y: 550, w: 78, h: 100, activated: false, label: 'Enter Extraction Lift', hint: 'Facility Exit' }
+        { id: 'stab1', type: 'relay', puzzle: 'timing', x: 810, y: 242, w: 48, h: 58, activated: false, opensBarrier: 'b1', label: 'Stabiliser Unit 1', hint: 'Timing Calibration' },
+        { id: 'stab2', type: 'autoclave', puzzle: 'timing', x: 1130, y: 340, w: 72, h: 90, activated: false, label: 'Stabiliser Unit 2', hint: 'Timing Calibration' },
+        { id: 'stab3', type: 'relay', puzzle: 'timing', x: 1780, y: 392, w: 48, h: 58, activated: false, label: 'Stabiliser Unit 3', hint: 'Timing Calibration' },
+        { id: 'core_console', type: 'terminal', puzzle: 'timing', requiresItem: 'core_key', x: 2090, y: 292, w: 48, h: 58, activated: false, opensBarrier: 'b2', label: 'Activate Deep Core', hint: 'Requires Core Key + Timing' },
+        { id: 'lift', type: 'lift', puzzle: 'instant', x: 2440, y: 550, w: 78, h: 100, activated: false, label: 'Enter Extraction Lift', hint: 'Facility Exit' }
       ],
       ores: [
         { x: 290, y: 490, collected: false },
         { x: 540, y: 370, collected: false },
-        { x: 1700, y: 410, collected: false },
-        { x: 1960, y: 600, collected: false }
+        { x: 1780, y: 600, collected: false },
+        { x: 2100, y: 600, collected: false }
       ]
     }
   ];

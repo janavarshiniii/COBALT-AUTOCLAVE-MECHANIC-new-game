@@ -26,6 +26,10 @@ class Player {
     this.flashlightOn = true;
     this.interactingTimer = 0;
     this.isRunning = false;
+    this.onSlippery = false;
+    this.inventory = new Set();
+    this.respawnX = x;
+    this.respawnY = y;
   }
 
   update(dt, keys, level) {
@@ -42,12 +46,18 @@ class Player {
 
     if (moveDir !== 0) {
       this.facing = moveDir;
-      this.vx = moveDir * currentSpeed;
+      const targetVx = moveDir * currentSpeed;
+      if (this.onSlippery) {
+        this.vx += (targetVx - this.vx) * Math.min(1, dt * 3.5);
+      } else {
+        this.vx = targetVx;
+      }
       if (this.onGround) {
         this.walkCycle += dt * (this.isRunning ? 15 : 10);
       }
     } else {
-      this.vx *= Math.pow(0.001, dt);
+      const friction = this.onSlippery ? Math.pow(0.25, dt) : Math.pow(0.001, dt);
+      this.vx *= friction;
       if (Math.abs(this.vx) < 8) this.vx = 0;
     }
 
@@ -83,8 +93,18 @@ class Player {
     const wasOnGround = this.onGround;
     this.onGround = false;
     this.onConveyor = 0;
+    this.onSlippery = false;
     this.y += this.vy * dt;
     this.resolveCollisions(level, 'y');
+
+    // Fall into pit -> respawn at checkpoint with damage
+    if (this.y > 760) {
+      this.damage(25);
+      this.x = this.respawnX;
+      this.y = this.respawnY;
+      this.vx = 0;
+      this.vy = 0;
+    }
 
     if (!wasOnGround && this.onGround && this.vy >= 0) {
       window.soundManager.playLand();
@@ -107,6 +127,9 @@ class Player {
 
   resolveCollisions(level, axis) {
     const solids = [...level.platforms];
+    if (level.movingPlatforms) {
+      solids.push(...level.movingPlatforms);
+    }
     for (const b of level.barriers) {
       if (!b.open) solids.push(b);
     }
@@ -135,6 +158,12 @@ class Player {
             this.onGround = true;
             if (s.speed !== undefined) {
               this.onConveyor = s.speed;
+            }
+            if (s.slippery) {
+              this.onSlippery = true;
+            }
+            if (s.dx !== undefined) {
+              this.x += s.dx;
             }
           } else if (this.vy < 0) {
             this.y = s.y + s.h;
