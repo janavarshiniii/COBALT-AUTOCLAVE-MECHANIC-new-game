@@ -80,6 +80,7 @@
         <div><span>C1</span><i><b id="chamber-pressure-1"></b></i></div>
         <div><span>C2</span><i><b id="chamber-pressure-2"></b></i></div>
         <div><span>C3</span><i><b id="chamber-pressure-3"></b></i></div>
+        <div><span>C4</span><i><b id="chamber-pressure-4"></b></i></div>
       </div>
     </div>
 
@@ -183,6 +184,22 @@
       </div>
     </section>
 
+    <section id="screen-energy-puzzle" class="overlay-screen hidden">
+      <div class="modal-card energy-card">
+        <button id="btn-energy-close" class="modal-close">×</button>
+        <p class="eyebrow">CORE ENERGY CONTROL</p>
+        <h2 class="modal-title">ACTIVATE FOUR ENERGY NODES</h2>
+        <p class="modal-desc">Activate the nodes in clockwise order: <strong>A → B → C → D</strong>.</p>
+        <div class="energy-board">
+          <button class="energy-node" data-energy="a"><span>A</span><b>IGNITION</b></button>
+          <button class="energy-node" data-energy="b"><span>B</span><b>FLUX</b></button>
+          <button class="energy-node" data-energy="c"><span>C</span><b>COBALT</b></button>
+          <button class="energy-node" data-energy="d"><span>D</span><b>CORE</b></button>
+        </div>
+        <div id="energy-feedback" class="pipe-feedback">Start with Energy Node A.</div>
+      </div>
+    </section>
+
     <section id="screen-complete" class="overlay-screen hidden">
       <div class="modal-card complete-card">
         <div class="completion-badge">✓</div>
@@ -215,6 +232,11 @@
         <p class="eyebrow cyan-text">DEEP CORE EXTRACTION COMPLETE</p>
         <h2 class="modal-title">MISSION ACCOMPLISHED</h2>
         <p class="modal-desc">All five sectors are stable. The Cobalt Deep Core Facility is operational.</p>
+        <div class="stats-row">
+          <div class="stat-box"><span class="stat-label">SECTOR STATUS</span><strong class="stat-value">5/5</strong></div>
+          <div class="stat-box"><span class="stat-label">CORE STATUS</span><strong class="stat-value">STABLE</strong></div>
+          <div class="stat-box"><span class="stat-label">MISSION</span><strong class="stat-value">COMPLETE</strong></div>
+        </div>
         <button id="btn-play-again" class="primary-action compact"><span>PLAY AGAIN</span><b>↻</b></button>
       </div>
     </section>

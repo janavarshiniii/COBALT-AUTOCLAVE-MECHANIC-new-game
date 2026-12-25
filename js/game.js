@@ -19,14 +19,13 @@ class Game {
     this.carryingCell = false;
     this.pressure = 46;
     this.pipeRouteStep = 0;
-    this.chamberPressures = [48, 48, 48];
+    this.chamberPressures = [48, 48, 48, 48];
     this.repairStep = 0;
+    this.energyStep = 0;
     this.tremorPhase = 0;
     this.tremorActive = false;
     this.tremorTimer = 8;
-    this.tremorPhase = 0;
-    this.tremorActive = false;
-    this.tremorTimer = 8;
+    this.energyStep = 0;
     this.settings = {
       audio: localStorage.getItem("cobalt-audio") !== "false",
       shake: localStorage.getItem("cobalt-shake") !== "false"
@@ -54,6 +53,10 @@ class Game {
     document.getElementById("btn-repair-close").addEventListener("click", () => this.closeRepairPuzzle());
     document.querySelectorAll(".repair-node").forEach((button) => {
       button.addEventListener("click", () => this.repairConnection(button.dataset.repair, button));
+    });
+    document.getElementById("btn-energy-close").addEventListener("click", () => this.closeEnergyPuzzle());
+    document.querySelectorAll(".energy-node").forEach((button) => {
+      button.addEventListener("click", () => this.activateEnergyNode(button.dataset.energy, button));
     });
     document.getElementById("btn-pause").addEventListener("click", () => this.pause());
     document.getElementById("btn-resume").addEventListener("click", () => this.resume());
@@ -144,7 +147,7 @@ class Game {
       ["PRESSURE CONTROL", "Route steam, repair leaks, and activate three chambers.", "MEDIUM", "#f29a3f", "#382819"],
       ["MAGNETIC ORE ZONE", "Stabilize cobalt magnets and restore the autoclave.", "CHALLENGING", "#8b5cf6", "#24213a"],
       ["COLLAPSED PLANT", "Repair machinery, balance pressure, and reopen the plant.", "CHALLENGING", "#ffb44a", "#30271e"],
-      ["THE DEEP CORE", "Install coolant rods and stabilize the central reactor.", "HARD", "#ef6262", "#3a1c25"]
+      ["DEEP CORE CHAMBER", "Restore the core through power, steam, pressure, and magnetic systems.", "FINAL", "#ff4d8d", "#3a1c25"]
     ];
     const completedCount = this.completedLevels.length;
     document.getElementById("total-progress").textContent =
@@ -207,7 +210,7 @@ class Game {
   }
 
   routePipe(name, button) {
-    if (this.level.id !== "pressure-facility") return;
+    if (!["pressure-facility", "deep-core"].includes(this.level.id)) return;
     const sequence = ["left", "center", "right"];
     const feedback = document.getElementById("pipe-feedback");
     if (name === sequence[this.pipeRouteStep]) {
@@ -258,12 +261,51 @@ class Game {
       feedback.className = "pipe-feedback warning";
       this.repairStep = 0;
       document.querySelectorAll(".repair-node").forEach((node) => node.classList.remove("repaired"));
+      document.querySelectorAll(".energy-node").forEach((node) => node.classList.remove("activated"));
       this.audio.damage();
     }
   }
 
   closeRepairPuzzle() {
     document.getElementById("screen-repair-puzzle").classList.add("hidden");
+    if (!this.running) {
+      this.running = true;
+      this.lastTime = performance.now();
+      const runId = this.runId;
+      requestAnimationFrame((time) => this.loop(time, runId));
+    }
+  }
+
+  activateEnergyNode(name, button) {
+    if (this.level.id !== "deep-core") return;
+    const sequence = ["a", "b", "c", "d"];
+    const feedback = document.getElementById("energy-feedback");
+    if (name === sequence[this.energyStep]) {
+      button.classList.add("activated");
+      this.energyStep += 1;
+      if (this.energyStep === sequence.length) {
+        feedback.textContent = "ALL FOUR ENERGY NODES SYNCHRONIZED.";
+        feedback.className = "pipe-feedback success";
+        const objective = this.level.objectives.find((entry) => entry.id === "energy-puzzle");
+        if (objective) objective.count = objective.target;
+        const consoleItem = this.level.interactables.find((entry) => entry.id === "energy-puzzle");
+        if (consoleItem) consoleItem.active = true;
+        this.audio.success();
+        window.setTimeout(() => this.closeEnergyPuzzle(), 700);
+      } else {
+        feedback.textContent = `Node ${sequence[this.energyStep].toUpperCase()} is ready.`;
+      }
+    } else {
+      feedback.textContent = "Incorrect sequence. Restart with Node A.";
+      feedback.className = "pipe-feedback warning";
+      this.energyStep = 0;
+      document.querySelectorAll(".energy-node").forEach((node) => node.classList.remove("activated"));
+      this.audio.damage();
+    }
+  }
+
+  closeEnergyPuzzle() {
+    document.getElementById("screen-energy-puzzle").classList.add("hidden");
     if (!this.running) {
       this.running = true;
       this.lastTime = performance.now();
@@ -300,7 +342,7 @@ class Game {
     this.carryingCell = false;
     this.pressure = 46;
     this.pipeRouteStep = 0;
-    this.chamberPressures = [48, 48, 48];
+    this.chamberPressures = [48, 48, 48, 48];
     this.repairStep = 0;
     document.querySelectorAll(".pipe-node").forEach((node) => node.classList.remove("routed"));
     document.querySelectorAll(".repair-node").forEach((node) => node.classList.remove("repaired"));
@@ -342,6 +384,7 @@ class Game {
     this.updatePressureFacility(dt);
     this.updateMagneticPressure(dt);
     this.updateCollapsedPressure(dt);
+    this.updateDeepCorePressure(dt);
     this.checkCompletion();
     this.renderer.render(this.level, this.player, this.levelTime, this.carryingCell);
     this.updateHUD();
@@ -388,7 +431,7 @@ class Game {
   }
 
   checkMagneticObstacles() {
-    if (this.level.id !== "magnetic-ore" || this.damageCooldown > 0) return;
+    if (!["magnetic-ore", "deep-core"].includes(this.level.id) || this.damageCooldown > 0) return;
     for (const obstacle of this.level.movingObstacles) {
       obstacle.x = obstacle.baseX + Math.sin(this.levelTime * obstacle.speed) * obstacle.range;
       if (this.player.x + this.player.w > obstacle.x - obstacle.w / 2 &&
@@ -455,6 +498,21 @@ class Game {
     }
   }
 
+  updateDeepCorePressure(dt) {
+    if (this.level.id !== "deep-core") return;
+    const stages = ["generator", "energy-puzzle", "pipe-route", "magnetic"];
+    for (let i = 0; i < 4; i++) {
+      if (this.objectiveDone(stages[i]) && !this.objectiveDone("chambers")) {
+        this.chamberPressures[i] += dt * (4 + i * 1.5);
+      } else if (this.objectiveDone("chambers") && !this.objectiveDone("sterilization")) {
+        this.chamberPressures[i] -= dt * 2.5;
+      } else if (this.objectiveDone("sterilization")) {
+        this.chamberPressures[i] = 58;
+      }
+      this.chamberPressures[i] = Math.max(20, Math.min(96, this.chamberPressures[i]));
+    }
+  }
+
   updateTremors(dt) {
     if (this.level.id !== "collapsed-plant") return;
     this.tremorTimer -= dt;
@@ -515,6 +573,28 @@ class Game {
   interact(item) {
     if (item.requires && !this.objectiveDone(item.requires)) return;
 
+    if (this.level.id === "deep-core") {
+      if (item.id === "energy-puzzle") {
+        document.getElementById("screen-energy-puzzle").classList.remove("hidden");
+        this.running = false;
+        return;
+      }
+      if (item.id === "pipe-route") {
+        document.getElementById("screen-pipe-puzzle").classList.remove("hidden");
+        this.running = false;
+        return;
+      }
+      if (item.id === "chambers" || item.id === "sterilization") {
+        const outOfBalance = this.chamberPressures.some((value) => value < 42 || value > 72);
+        if (outOfBalance) {
+          this.integrity -= 12;
+          this.audio.damage();
+          return;
+        }
+        this.chamberPressures = [58, 58, 58, 58];
+      }
+    }
+
     if (this.level.id === "collapsed-plant" && item.id.startsWith("tray-")) {
       const outOfBalance = this.chamberPressures.some((value) => value < 42 || value > 72);
       if (outOfBalance) {
@@ -541,7 +621,7 @@ class Game {
       }
     }
 
-    if (this.level.id === "pressure-facility" || this.level.id === "collapsed-plant") {
+    if (["pressure-facility", "collapsed-plant", "deep-core"].includes(this.level.id)) {
       if (item.id === "pipe-route") {
         document.getElementById("screen-pipe-puzzle").classList.remove("hidden");
         this.running = false;
@@ -649,12 +729,15 @@ class Game {
 
     let pressure = 34 + progress * 0.66;
     if (this.level.id === "abandoned-mine") pressure = this.pressure;
-    if (this.level.id === "pressure-facility") {
+    if (["pressure-facility", "collapsed-plant", "deep-core"].includes(this.level.id)) {
       pressure = Math.round(this.chamberPressures.reduce((sum, value) => sum + value, 0) / 3);
     }
     if (this.level.id === "magnetic-ore") pressure = this.pressure;
     if (this.level.id === "collapsed-plant") {
       pressure = Math.round(this.chamberPressures.reduce((sum, value) => sum + value, 0) / 3);
+    }
+    if (this.level.id === "deep-core") {
+      pressure = Math.round(this.chamberPressures.reduce((sum, value) => sum + value, 0) / 4);
     }
     document.getElementById("pressure-value").textContent = `${Math.round(pressure)}%`;
     document.getElementById("pressure-fill").style.width = `${pressure}%`;

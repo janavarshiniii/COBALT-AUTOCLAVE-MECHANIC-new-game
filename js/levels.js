@@ -185,29 +185,53 @@ const LEVELS = [
     conveyor: { x: 690, y: 565, w: 220, h: 24, speed: 70 }
   },
   {
-    name: "THE DEEP CORE",
+    id: "deep-core",
+    name: "THE DEEP CORE CHAMBER",
     sector: "SECTOR 05",
-    subtitle: "Stabilize the central autoclave",
-    accent: "#ef4444",
-    sky: "#1b1222",
-    ground: "#47333f",
+    subtitle: "Restore the central core and save the mining facility",
+    accent: "#ff4d8d",
+    sky: "#211426",
+    ground: "#4b3a50",
     spawn: { x: 70, y: 620 },
     objectives: [
-      { id: "coolant-1", label: "Install coolant rod 1", target: 1, count: 0 },
-      { id: "coolant-2", label: "Install coolant rod 2", target: 1, count: 0 },
-      { id: "core", label: "Stabilize deep core", target: 1, count: 0 }
+      { id: "generator", label: "Restore the main power generator", target: 1, count: 0 },
+      { id: "energy-puzzle", label: "Activate Energy Nodes A-D", target: 1, count: 0 },
+      { id: "pipe-route", label: "Complete the steam network", target: 1, count: 0 },
+      { id: "magnetic", label: "Stabilize magnetic disturbances", target: 1, count: 0 },
+      { id: "chambers", label: "Balance all four chambers", target: 1, count: 0 },
+      { id: "sterilization", label: "Run the final sterilization sequence", target: 1, count: 0 },
+      { id: "core", label: "Activate the cobalt-alloy autoclave", target: 1, count: 0 },
+      { id: "exit", label: "Reach emergency extraction", target: 1, count: 0 }
     ],
     platforms: [
-      [0, 660, 1280, 60], [150, 545, 160, 24], [390, 455, 180, 24],
-      [650, 555, 180, 24], [900, 460, 180, 24], [1120, 560, 160, 24]
+      [0, 660, 1280, 60],
+      [120, 540, 180, 24],
+      [360, 450, 170, 24],
+      [610, 540, 170, 24],
+      [820, 450, 170, 24],
+      [1040, 540, 240, 24]
     ],
     collectibles: [],
     interactables: [
-      { id: "coolant-1", x: 220, y: 513, w: 48, h: 32, label: "Install coolant rod", active: false },
-      { id: "coolant-2", x: 1030, y: 428, w: 48, h: 32, label: "Install coolant rod", active: false, requires: "coolant-1" },
-      { id: "core", x: 1185, y: 528, w: 72, h: 32, label: "Stabilize core", active: false, requires: "coolant-2" }
+      { id: "generator", x: 210, y: 508, w: 68, h: 32, label: "Restore main generator", active: false },
+      { id: "energy-puzzle", x: 430, y: 418, w: 82, h: 32, label: "Open energy-node control", active: false, requires: "generator" },
+      { id: "pipe-route", x: 680, y: 508, w: 82, h: 32, label: "Route steam network", active: false, requires: "energy-puzzle" },
+      { id: "magnetic", x: 890, y: 418, w: 76, h: 32, label: "Stabilize magnetic field", active: false, requires: "pipe-route" },
+      { id: "chambers", x: 1100, y: 508, w: 76, h: 32, label: "Balance four chambers", active: false, requires: "magnetic" },
+      { id: "sterilization", x: 760, y: 418, w: 82, h: 32, label: "Start final sterilization", active: false, requires: "chambers" },
+      { id: "core", x: 1000, y: 508, w: 82, h: 32, label: "Activate cobalt-alloy core", active: false, requires: "sterilization" },
+      { id: "exit", x: 1190, y: 508, w: 62, h: 32, label: "Enter extraction lift", active: false, requires: "core" }
     ],
-    hazards: [{ x: 330, y: 640, w: 120, h: 20, kind: "lava" }, { x: 570, y: 640, w: 150, h: 20, kind: "lava" }, { x: 830, y: 640, w: 120, h: 20, kind: "lava" }]
+    hazards: [
+      { x: 300, y: 640, w: 95, h: 20, kind: "lava" },
+      { x: 530, y: 640, w: 100, h: 20, kind: "lava" },
+      { x: 780, y: 640, w: 100, h: 20, kind: "steam" },
+      { x: 940, y: 640, w: 100, h: 20, kind: "lava" }
+    ],
+    movingObstacles: [
+      { x: 470, y: 620, baseX: 470, range: 80, speed: 0.8, w: 44, h: 44 },
+      { x: 840, y: 620, baseX: 840, range: 90, speed: 1, w: 44, h: 44 }
+    ]
   }
 ];
 

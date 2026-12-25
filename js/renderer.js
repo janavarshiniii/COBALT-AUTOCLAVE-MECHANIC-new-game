@@ -22,6 +22,7 @@ class Renderer {
     if (level.id === "pressure-facility") this.drawPressureFacility(ctx, level, time);
     if (level.id === "magnetic-ore") this.drawMagneticCavern(ctx, level, time);
     if (level.id === "collapsed-plant") this.drawCollapsedPlant(ctx, level, time);
+    if (level.id === "deep-core") this.drawDeepCore(ctx, level, time);
     for (const platform of level.platforms) this.drawPlatform(ctx, platform, level);
     for (const hazard of level.hazards) this.drawHazard(ctx, hazard, time);
     for (const item of level.collectibles) if (!item.collected) this.drawCollectible(ctx, item, time, level.accent);
@@ -181,6 +182,84 @@ class Renderer {
       ctx.fill(); ctx.stroke();
       ctx.restore();
     }
+    ctx.restore();
+  }
+
+  drawDeepCore(ctx, level, time) {
+    ctx.save();
+    ctx.fillStyle = "#090711";
+    ctx.fillRect(0, 145, 1280, 515);
+
+    // Massive cobalt-alloy central autoclave
+    const cx = 640;
+    const cy = 292;
+    ctx.fillStyle = "#2b2639";
+    ctx.strokeStyle = "#80647f";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 176, 210, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#13101f";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 138, 172, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const coreGlow = ctx.createRadialGradient(cx, cy, 10, cx, cy, 145);
+    coreGlow.addColorStop(0, "rgba(255,255,255,.95)");
+    coreGlow.addColorStop(.12, "rgba(255,77,141,.9)");
+    coreGlow.addColorStop(.55, "rgba(166,72,255,.42)");
+    coreGlow.addColorStop(1, "rgba(166,72,255,0)");
+    ctx.fillStyle = coreGlow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 145 + Math.sin(time * 3) * 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating energy rings
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(time * 0.28);
+    ctx.strokeStyle = "#ff87b4";
+    ctx.lineWidth = 5;
+    ctx.setLineDash([24, 12]);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 168, 72, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.rotate(-time * 0.7);
+    ctx.strokeStyle = "#64e0ff";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 125, 125, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#dfeaf1";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("COBALT-ALLOY AUTOCLAVE", cx, cy + 205);
+
+    // Four chamber banks
+    for (const [x, y, accent] of [[350, 250, "#29d9f3"], [930, 250, "#36d399"], [350, 430, "#ffb44a"], [930, 430, "#a78bfa"]]) {
+      ctx.fillStyle = "#26303a";
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(x - 58, y - 72, 116, 144, 26);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.25 + Math.sin(time * 2 + x) * 0.08;
+      ctx.fillRect(x - 42, y - 48, 84, 96);
+      ctx.globalAlpha = 1;
+    }
+
+    // Animated industrial pipes
+    ctx.strokeStyle = "#716678";
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(80, 390); ctx.lineTo(350, 390); ctx.lineTo(350, 250);
+    ctx.moveTo(1200, 390); ctx.lineTo(930, 390); ctx.lineTo(930, 250);
+    ctx.moveTo(350, 430); ctx.lineTo(930, 430);
+    ctx.stroke();
     ctx.restore();
   }
 
