@@ -7,13 +7,18 @@ const ZONES = [
   { id: 5, name: 'LEVEL 5 • DEEP CORE', accent: '#84cc16', glow: '#00f0ff', baseSpeed: 0.66, goalCoins: 120, exitName: 'Deep Core Exit' }
 ];
 
+const COLLECTIBLE_TYPES = [
+  { kind: 'cyan_crystal', label: 'Cyan Crystal', points: 10, color: '#00f0ff', shape: 'diamond', hint: 'CYAN CRYSTAL AHEAD – COLLECT!' },
+  { kind: 'purple_crystal', label: 'Purple Energy', points: 20, color: '#a855f7', shape: 'hex', hint: 'BONUS ENERGY – DON\'T MISS!' },
+  { kind: 'green_block', label: 'Green Bonus Block', points: 30, color: '#84cc16', shape: 'square', hint: 'BONUS ENERGY – DON\'T MISS!' },
+  { kind: 'gold_coin', label: 'Golden Coin', points: 50, color: '#fbbf24', shape: 'circle', hint: 'GOLDEN COIN AHEAD – GRAB IT!' }
+];
+
 const OBSTACLE_TYPES = [
-  { type: 'truck', req: 'lane', color: '#fb923c', label: 'TRUCK' },
-  { type: 'container', req: 'lane', color: '#a855f7', label: 'CONTAINER' },
-  { type: 'cart', req: 'lane', color: '#3b82f6', label: 'CART' },
-  { type: 'barricade', req: 'jump', color: '#ff3b5c', label: 'BARRIER' },
-  { type: 'laser', req: 'jump', color: '#ec4899', label: 'LASER' },
-  { type: 'pipe', req: 'slide', color: '#00f0ff', label: 'PIPE' }
+  { type: 'laser', req: 'jump', color: '#ff3b5c', label: 'LASER', hint: 'RED HAZARD AHEAD – JUMP NOW!' },
+  { type: 'machine', req: 'lane', color: '#fb923c', label: 'MACHINE', hint: 'MOVING MACHINE – SWITCH LANE!' },
+  { type: 'container', req: 'lane', color: '#475569', label: 'CONTAINER', hint: 'CONTAINER AHEAD – AVOID!' },
+  { type: 'electric', req: 'slide', color: '#e879f9', label: 'ELECTRIC', hint: 'ELECTRIC BARRIER – SLIDE NOW!' }
 ];
 
 class CobaltRunner {
@@ -328,11 +333,14 @@ class CobaltRunner {
     for (let i = 0; i < count; i++) {
       const t = i / (count - 1);
       const lane = curved ? startLane + (targetLane - startLane) * t : startLane;
+      const r = Math.random();
+      const def = r < 0.45 ? COLLECTIBLE_TYPES[0] : r < 0.72 ? COLLECTIBLE_TYPES[1] : r < 0.9 ? COLLECTIBLE_TYPES[2] : COLLECTIBLE_TYPES[3];
       this.coinItems.push({
         lane,
         z: 1.0 + i * 0.065,
         collected: false,
-        crystal: i === count - 1 && Math.random() < 0.35
+        hinted: false,
+        ...def
       });
     }
   }
@@ -456,11 +464,15 @@ class CobaltRunner {
       }
       if (c.z >= -0.04 && c.z <= 0.07 && Math.abs(this.visualLane - c.lane) < 0.5) {
         c.collected = true;
-        this.coins += c.crystal ? 5 : 1;
-        this.score += c.crystal ? 150 : 25;
+        this.coins += 1;
+        this.score += c.points || 10;
         const p = this.project(c.lane, 0);
-        this.spawnBurst(p.x, p.y - 40, c.crystal ? '#ec4899' : '#00f0ff', 10);
+        this.spawnBurst(p.x, p.y - 40, c.color || '#00f0ff', 10);
         window.soundManager.playCollect();
+      }
+      if (c.z > 0.4 && c.z < 0.56 && !c.hinted && c.kind === 'gold_coin') {
+        c.hinted = true;
+        this.showHint(c.hint, '#fbbf24');
       }
     }
 
@@ -631,27 +643,63 @@ class CobaltRunner {
       ctx.stroke();
     }
 
-    // Draw Coins (far to near)
+    // Draw Collectibles with distinct shapes & glowing outlines (far to near)
     const sortedCoins = [...this.coinItems].sort((a, b) => b.z - a.z);
     for (const c of sortedCoins) {
       if (c.z > 1 || c.z < -0.08) continue;
       const p = this.project(c.lane, c.z);
-      const r = 13 * p.scale;
-      const bob = Math.sin(this.time * 6 + c.z * 12) * 5 * p.scale;
-      ctx.fillStyle = 'rgba(0, 240, 255, 0.3)';
+      const r = 14 * p.scale;
+      const cy = p.y - 32 * p.scale + Math.sin(this.time * 6 + c.z * 12) * 5 * p.scale;
+      const col = c.color || '#00f0ff';
+
+      ctx.save();
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.25;
       ctx.beginPath();
-      ctx.arc(p.x, p.y - 30 * p.scale + bob, r * 1.6, 0, Math.PI * 2);
+      ctx.arc(p.x, cy, r * 1.65, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#00f0ff';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y - 30 * p.scale + bob, r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = col;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2 * p.scale;
-      ctx.stroke();
+
+      if (c.shape === 'diamond') {
+        ctx.beginPath();
+        ctx.moveTo(p.x, cy - r);
+        ctx.lineTo(p.x + r * 0.85, cy);
+        ctx.lineTo(p.x, cy + r);
+        ctx.lineTo(p.x - r * 0.85, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (c.shape === 'square') {
+        ctx.beginPath();
+        ctx.roundRect(p.x - r * 0.85, cy - r * 0.85, r * 1.7, r * 1.7, 4 * p.scale);
+        ctx.fill();
+        ctx.stroke();
+      } else if (c.shape === 'hex') {
+        ctx.beginPath();
+        for (let s = 0; s < 6; s++) {
+          const ang = (s * Math.PI) / 3;
+          const hx = p.x + Math.cos(ang) * r;
+          const hy = cy + Math.sin(ang) * r;
+          if (s === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
-    // Draw Obstacles (far to near)
+    // Draw Hazards with warning symbols (far to near)
     const sortedObs = [...this.obstacles].sort((a, b) => b.z - a.z);
     for (const o of sortedObs) {
       if (o.z > 1 || o.z < -0.1) continue;
@@ -659,8 +707,9 @@ class CobaltRunner {
       const w = 96 * p.scale;
       const h = (o.req === 'jump' ? 42 : o.req === 'slide' ? 50 : 92) * p.scale;
       const yTop = o.req === 'slide' ? p.y - 110 * p.scale : p.y - h;
+      const flash = o.type === 'electric' && Math.floor(this.time * 12) % 2 === 0;
 
-      ctx.fillStyle = o.color;
+      ctx.fillStyle = flash ? '#f0abfc' : o.color;
       ctx.beginPath();
       ctx.roundRect(p.x - w / 2, yTop, w, h, 8 * p.scale);
       ctx.fill();
@@ -672,7 +721,7 @@ class CobaltRunner {
         ctx.fillStyle = '#040914';
         ctx.font = `bold ${Math.round(13 * p.scale)}px sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText(o.label, p.x, yTop + h / 2 + 4 * p.scale);
+        ctx.fillText(`⚠ ${o.label}`, p.x, yTop + h / 2 + 4 * p.scale);
       }
     }
 
