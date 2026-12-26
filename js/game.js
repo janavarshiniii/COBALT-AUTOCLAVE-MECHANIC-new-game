@@ -188,9 +188,29 @@ class Game {
     });
 
     document.getElementById('btn-mute').addEventListener('click', (e) => {
+      window.soundManager.init();
       const muted = window.soundManager.toggleMute();
       e.target.textContent = muted ? '🔇' : '🔊';
     });
+
+    const sfxSlider = document.getElementById('slider-sound');
+    const musicSlider = document.getElementById('slider-music');
+    if (sfxSlider) {
+      sfxSlider.value = Math.round(window.soundManager.sfxVolume * 100);
+      sfxSlider.addEventListener('input', (e) => {
+        window.soundManager.init();
+        window.soundManager.setSfxVolume(Number(e.target.value) / 100);
+      });
+    }
+    if (musicSlider) {
+      musicSlider.value = Math.round(window.soundManager.musicVolume * 100);
+      musicSlider.addEventListener('input', (e) => {
+        window.soundManager.init();
+        window.soundManager.setMusicVolume(Number(e.target.value) / 100);
+      });
+    }
+    const muteBtn = document.getElementById('btn-mute');
+    if (muteBtn) muteBtn.textContent = window.soundManager.muted ? '🔇' : '🔊';
   }
 
   populateLevelSelect() {
@@ -322,6 +342,12 @@ class Game {
 
     const navLvl = document.getElementById('nav-current-level');
     if (navLvl) navLvl.textContent = `${this.level.badge} • ${this.level.title}`;
+
+    // Switch background music mood by level difficulty
+    if (window.soundManager) {
+      const mode = levelIdx === 4 ? 'final' : levelIdx >= 2 ? 'intense' : 'normal';
+      window.soundManager.setTrackMode(mode);
+    }
 
     if (this.timeRemaining !== null) {
       this.timerEl.classList.remove('hidden');
@@ -576,6 +602,7 @@ class Game {
 
   triggerGameOver() {
     this.state = 'gameover';
+    window.soundManager.playGameOver();
     this.promptEl.classList.add('hidden');
     const nonLift = this.level.machines.filter((m) => m.type !== 'lift');
     const doneMachines = nonLift.filter((m) => m.activated).length;
